@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -9,7 +10,7 @@ app = FastAPI(title="Созвездия API", version="6.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -19,6 +20,14 @@ DATA_PATH = os.path.join(os.path.dirname(__file__), "../data/constellations.json
 USERS_PATH = os.path.join(os.path.dirname(__file__), "../data/users.json")
 QUIZ_PATH = os.path.join(os.path.dirname(__file__), "../data/quiz.json")
 NOTES_PATH = os.path.join(os.path.dirname(__file__), "../data/notes.json")
+
+RANKS: list[tuple[int, str]] = [
+    (10, "Магистр звёзд"),
+    (7, "Астроном"),
+    (5, "Навигатор"),
+    (3, "Исследователь"),
+    (1, "Новичок"),
+]
 
 DEFAULT_ZODIAC_DATES = [
     {"name": "Козерог", "latin": "Capricornus", "season": "Зима", "startMonth": 12, "startDay": 22, "endMonth": 1, "endDay": 19},
@@ -34,6 +43,74 @@ DEFAULT_ZODIAC_DATES = [
     {"name": "Скорпион", "latin": "Scorpius", "season": "Осень", "startMonth": 10, "startDay": 23, "endMonth": 11, "endDay": 21},
     {"name": "Стрелец", "latin": "Sagittarius", "season": "Зима", "startMonth": 11, "startDay": 22, "endMonth": 12, "endDay": 21},
 ]
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def calc_level(score: int) -> int:
+    return max(1, 1 + (max(0, score) // 10))
+
+
+def calc_rank(level: int) -> str:
+    for min_level, rank_name in RANKS:
+        if level >= min_level:
+            return rank_name
+    return "Новичок"
+
+
+def calc_stage(user: dict[str, Any]) -> str:
+    studied_count = len(user.get("studied") or [])
+    score = int(user.get("score") or 0)
+    if score >= 50 or studied_count >= 5:
+        return "Этап 4: Практика и викторины"
+    if studied_count >= 3 or score >= 20:
+        return "Этап 2: Изучение созвездий"
+    if studied_count >= 1 or score > 0:
+        return "Этап 1: Первые шаги"
+    return "Этап 0: Знакомство"
+
+
+def normalize_user(u: dict[str, Any]) -> dict[str, Any]:
+    score = int(u.get("score") or 0)
+    studied_list = list(u.get("studied") or [])
+    effective_points = score + len(studied_list) * 10
+    level = calc_level(effective_points)
+
+    u.setdefault("score", score)
+    u.setdefault("favorites", [])
+    u["studied"] = studied_list
+    u.setdefault("is_online", False)
+    u.setdefault("login_count", 0)
+    u.setdefault("logout_count", 0)
+    u.setdefault("last_seen", None)
+    u.setdefault("current_page", "/")
+    u.setdefault("last_action", "Нет активности")
+    u.setdefault("activity_log", [])
+    u["level"] = level
+    u["rank"] = calc_rank(level)
+    u["stage"] = calc_stage(u)
+    return u
+
+
+def append_log(u: dict[str, Any], action: str, detail: str, page: Optional[str] = None) -> None:
+    ts = now_iso()
+    if page:
+        u["current_page"] = page
+    u["last_action"] = detail
+    u["last_seen"] = ts
+    logs = list(u.get("activity_log") or [])
+    logs.insert(
+        0,
+        {
+            "action": action,
+            "detail": detail,
+            "page": u.get("current_page", "/"),
+            "at": ts,
+        },
+    )
+    u["activity_log"] = logs[:40]
 
 
 def get_season_by_month(month: int) -> str:
@@ -86,6 +163,20 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+    page: Optional[str] = "/auth/login"
+
+
+class UserLogout(BaseModel):
+    user_id: Optional[int] = None
+    email: Optional[str] = None
+    page: Optional[str] = "/dashboard"
+
+
+class TelemetryPing(BaseModel):
+    user_id: Optional[int] = None
+    email: Optional[str] = None
+    page: str
+    action_label: Optional[str] = None
 
 
 class AdminUserUpdate(BaseModel):
@@ -122,13 +213,13 @@ class NoteModel(BaseModel):
 
 class ScoreModel(BaseModel):
     email: str
-    score: int
+    score: Any
 
 
 class ProgressModel(BaseModel):
     email: str
-    favorites: List[int] = []
-    studied: List[int] = []
+    favorites: List[Any] = []
+    studied: List[Any] = []
 
 
 @app.get("/api/constellations")
@@ -270,13 +361,20 @@ def delete_quiz(q_id: int):
 
 @app.post("/api/quiz/score")
 def save_score(data: ScoreModel):
-    users = load_json(USERS_PATH)
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
+    try:
+        incoming_score = int(data.score or 0)
+    except (ValueError, TypeError):
+        incoming_score = 0
+
     for u in users:
         if u.get("email") == data.email:
-            if data.score > u.get("score", 0):
-                u["score"] = data.score
+            if incoming_score > int(u.get("score") or 0):
+                u["score"] = incoming_score
+            normalize_user(u)
+            append_log(u, "progress", f"Рекорд викторины: {u['score']}", "/quiz")
             save_json(USERS_PATH, users)
-            return {"message": "Счёт обновлён"}
+            return {"message": "Счёт обновлён", "user": u}
     raise HTTPException(status_code=404, detail="Пользователь не найден")
 
 
@@ -289,7 +387,8 @@ def leaderboard():
 
 @app.get("/api/users", dependencies=[Depends(require_admin)])
 def get_users():
-    users = load_json(USERS_PATH)
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
+    save_json(USERS_PATH, users)
     return [
         {
             "id": u.get("id"),
@@ -298,6 +397,12 @@ def get_users():
             "password": u.get("password", ""),
             "role": u.get("role", "user"),
             "score": u.get("score", 0),
+            "level": u.get("level", 1),
+            "rank": u.get("rank", "Новичок"),
+            "stage": u.get("stage", "Этап 0: Знакомство"),
+            "is_online": u.get("is_online", False),
+            "login_count": u.get("login_count", 0),
+            "logout_count": u.get("logout_count", 0),
             "studied_count": len(u.get("studied", [])),
             "favorites_count": len(u.get("favorites", [])),
         }
@@ -307,7 +412,7 @@ def get_users():
 
 @app.put("/api/users/{user_id}", dependencies=[Depends(require_admin)])
 def admin_update_user(user_id: int, payload: AdminUserUpdate):
-    users = load_json(USERS_PATH)
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
     target = next((u for u in users if u.get("id") == user_id), None)
     if not target:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
@@ -323,17 +428,47 @@ def admin_update_user(user_id: int, payload: AdminUserUpdate):
     if payload.role in ("admin", "user"):
         target["role"] = payload.role
 
+    normalize_user(target)
     save_json(USERS_PATH, users)
     return {"message": "Данные пользователя обновлены", "user": target}
 
 
 @app.post("/api/users/progress")
 def update_progress(data: ProgressModel):
-    users = load_json(USERS_PATH)
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
+    fav_ids: list[int] = []
+    studied_ids: list[int] = []
+
+    for x in (data.favorites or []):
+        if x is not None:
+            try:
+                fav_ids.append(int(x))
+            except (ValueError, TypeError):
+                pass
+
+    for x in (data.studied or []):
+        if x is not None:
+            try:
+                studied_ids.append(int(x))
+            except (ValueError, TypeError):
+                pass
+
+    fav_ids = list(dict.fromkeys(fav_ids))
+    studied_ids = list(dict.fromkeys(studied_ids))
+
     for u in users:
         if u.get("email") == data.email:
-            u["favorites"] = data.favorites
-            u["studied"] = data.studied
+            changed = (u.get("favorites") != fav_ids) or (u.get("studied") != studied_ids)
+            u["favorites"] = fav_ids
+            u["studied"] = studied_ids
+            normalize_user(u)
+            if changed:
+                append_log(
+                    u,
+                    "progress",
+                    f"Изучено: {len(studied_ids)}, избранное: {len(fav_ids)}",
+                    "/dashboard/progress",
+                )
             save_json(USERS_PATH, users)
             return {"message": "Прогресс сохранён", "user": u}
     raise HTTPException(status_code=404, detail="Пользователь не найден")
@@ -341,11 +476,11 @@ def update_progress(data: ProgressModel):
 
 @app.post("/api/auth/register")
 def register(user: UserRegister):
-    users = load_json(USERS_PATH)
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
     if any(u["email"] == user.email for u in users):
         raise HTTPException(status_code=400, detail="Email уже занят")
     role = "admin" if user.secret_key == "ADMIN2026" else "user"
-    new_user = {
+    new_user = normalize_user({
         "id": len(users) + 1,
         "username": user.username,
         "email": user.email,
@@ -354,7 +489,10 @@ def register(user: UserRegister):
         "score": 0,
         "favorites": [],
         "studied": [],
-    }
+        "is_online": True,
+        "login_count": 1,
+    })
+    append_log(new_user, "login", "Регистрация и вход", "/")
     users.append(new_user)
     save_json(USERS_PATH, users)
     return {"message": "Регистрация успешна", "user": new_user}
@@ -362,11 +500,116 @@ def register(user: UserRegister):
 
 @app.post("/api/auth/login")
 def login(user: UserLogin):
-    users = load_json(USERS_PATH)
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
     found = next((u for u in users if u["email"] == user.email and u["password"] == user.password), None)
     if not found:
         raise HTTPException(status_code=400, detail="Неверные данные")
+    found["is_online"] = True
+    found["login_count"] = int(found.get("login_count") or 0) + 1
+    append_log(found, "login", "Вход в систему", user.page or "/")
+    save_json(USERS_PATH, users)
     return {"message": "Вход выполнен", "user": found}
+
+
+@app.post("/api/auth/logout")
+def logout(payload: UserLogout):
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
+    found = next(
+        (
+            u
+            for u in users
+            if (payload.user_id is not None and u.get("id") == payload.user_id)
+            or (payload.email and u.get("email") == payload.email)
+        ),
+        None,
+    )
+    if not found:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+    found["is_online"] = False
+    found["logout_count"] = int(found.get("logout_count") or 0) + 1
+    append_log(found, "logout", "Выход из системы", payload.page or "/dashboard")
+    save_json(USERS_PATH, users)
+    return {"message": "Выход выполнен", "user": found}
+
+
+@app.post("/api/telemetry/ping")
+def telemetry_ping(payload: TelemetryPing):
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
+    found = next(
+        (
+            u
+            for u in users
+            if (payload.user_id is not None and u.get("id") == payload.user_id)
+            or (payload.email and u.get("email") == payload.email)
+        ),
+        None,
+    )
+    if not found:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+    found["is_online"] = True
+    label = payload.action_label or f"Открыл {payload.page}"
+    append_log(found, "track", label, payload.page)
+    save_json(USERS_PATH, users)
+    return {"message": "Пинг зафиксирован", "user": found}
+
+
+@app.get("/api/admin/surveillance", dependencies=[Depends(require_admin)])
+def admin_surveillance():
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
+    save_json(USERS_PATH, users)
+
+    safe_users = [{k: v for k, v in u.items() if k != "password"} for u in users]
+    safe_users.sort(
+        key=lambda u: (1 if u.get("is_online") else 0, str(u.get("last_seen") or "")),
+        reverse=True,
+    )
+
+    feed: list[dict[str, Any]] = []
+    for u in safe_users:
+        for entry in u.get("activity_log") or []:
+            feed.append({
+                "user_id": u["id"],
+                "username": u["username"],
+                "role": u["role"],
+                "action": entry.get("action", "track"),
+                "detail": entry.get("detail", ""),
+                "page": entry.get("page", "/"),
+                "at": entry.get("at", ""),
+            })
+    feed.sort(key=lambda item: str(item["at"]), reverse=True)
+
+    return {
+        "online_users": [u for u in safe_users if u.get("is_online")],
+        "users": safe_users,
+        "feed": feed[:50],
+    }
+
+
+@app.get("/api/admin/stats", dependencies=[Depends(require_admin)])
+def admin_stats():
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
+    save_json(USERS_PATH, users)
+
+    safe_users = [{k: v for k, v in u.items() if k != "password"} for u in users]
+    online_count = sum(1 for u in safe_users if u.get("is_online"))
+    total_logins = sum(int(u.get("login_count") or 0) for u in safe_users)
+    total_logouts = sum(int(u.get("logout_count") or 0) for u in safe_users)
+    avg_level = round(
+        sum(int(u.get("level") or 1) for u in safe_users) / max(len(safe_users), 1),
+        1,
+    )
+
+    return {
+        "summary": {
+            "total_users": len(safe_users),
+            "online_count": online_count,
+            "avg_level": avg_level,
+            "total_logins": total_logins,
+            "total_logouts": total_logouts,
+        },
+        "ranks": [{"min_level": lvl, "name": name} for lvl, name in reversed(RANKS)],
+        "users": safe_users,
+    }
 
 
 @app.get("/api/notes")
@@ -382,3 +625,11 @@ def add_note(note: NoteModel):
     notes.append(new_note)
     save_json(NOTES_PATH, notes)
     return {"message": "Заметка сохранена", "note": new_note}
+
+@app.get("/api/users/me")
+def get_current_user_profile(email: str):
+    users = [normalize_user(u) for u in load_json(USERS_PATH)]
+    found = next((u for u in users if u.get("email") == email), None)
+    if not found:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+    return {k: v for k, v in found.items() if k != "password"}
