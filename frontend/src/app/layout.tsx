@@ -1,4 +1,6 @@
 import './globals.css';
+import ActivityTracker from "@/components/ActivityTracker";
+<ActivityTracker />
 
 export const metadata = {
   title: 'Созвездия',
