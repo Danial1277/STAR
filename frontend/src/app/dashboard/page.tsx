@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
-import DashboardTabs from '@/components/DashboardTabs';
 import {
 	Shield,
 	User,
@@ -90,8 +89,6 @@ export default function DashboardPage() {
 						)}
 					</div>
 				</div>
-
-				<DashboardTabs role={currentRole} />
 
 				{currentRole === 'admin' && (
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
