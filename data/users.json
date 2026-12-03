@@ -27,12 +27,24 @@
       1
     ],
     "is_online": false,
-    "login_count": 13,
-    "logout_count": 11,
-    "last_seen": "2026-12-03T09:16:39.384319+00:00",
-    "current_page": "/dashboard/progress",
+    "login_count": 14,
+    "logout_count": 12,
+    "last_seen": "2026-12-03T19:27:54.080632+00:00",
+    "current_page": "/dashboard",
     "last_action": "Выход из системы",
     "activity_log": [
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard",
+        "at": "2026-12-03T19:27:54.080632+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T19:27:34.039721+00:00"
+      },
       {
         "action": "logout",
         "detail": "Выход из системы",
@@ -296,6 +308,29 @@
     "rank": "Магистр звёзд",
     "stage": "Этап 4: Практика и викторины",
     "sessions": [
+      {
+        "id": "sess-2-1796326054",
+        "started_at": "2026-12-03T19:27:34.039721+00:00",
+        "ended_at": "2026-12-03T19:27:54.080632+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard",
+        "last_activity": "2026-12-03T19:27:54.080632+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard",
+            "at": "2026-12-03T19:27:54.080632+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-03T19:27:34.039721+00:00"
+          }
+        ]
+      },
       {
         "id": "sess-1-1796289387",
         "started_at": "2026-12-03T09:16:27.431179+00:00",
@@ -740,12 +775,24 @@
     "favorites": [],
     "studied": [],
     "is_online": false,
-    "login_count": 20,
-    "logout_count": 20,
-    "last_seen": "2026-12-03T09:35:38.783465+00:00",
-    "current_page": "/dashboard/users",
+    "login_count": 21,
+    "logout_count": 21,
+    "last_seen": "2026-12-03T19:51:54.855687+00:00",
+    "current_page": "/quiz",
     "last_action": "Выход из системы",
     "activity_log": [
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/quiz",
+        "at": "2026-12-03T19:51:54.855687+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T19:28:00.718681+00:00"
+      },
       {
         "action": "logout",
         "detail": "Выход из системы",
@@ -1016,6 +1063,29 @@
     "stage": "Этап 4: Практика и викторины",
     "sessions": [
       {
+        "id": "sess-4-1796326080",
+        "started_at": "2026-12-03T19:28:00.718681+00:00",
+        "ended_at": "2026-12-03T19:51:54.855687+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/quiz",
+        "last_activity": "2026-12-03T19:51:54.855687+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/quiz",
+            "at": "2026-12-03T19:51:54.855687+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-03T19:28:00.718681+00:00"
+          }
+        ]
+      },
+      {
         "id": "sess-3-1796290529",
         "started_at": "2026-12-03T09:35:29.977607+00:00",
         "ended_at": "2026-12-03T09:35:38.783465+00:00",
@@ -1180,17 +1250,47 @@
     "email": "6996@gmail.com",
     "password": "123",
     "role": "admin",
-    "score": 20,
+    "score": 50,
     "completed": [],
     "favorites": [],
     "studied": [],
-    "is_online": false,
-    "login_count": 1,
+    "is_online": true,
+    "login_count": 2,
     "logout_count": 1,
-    "last_seen": "2026-12-02T16:21:05.105796+00:00",
-    "current_page": "/admin/stars",
-    "last_action": "Выход из системы",
+    "last_seen": "2026-12-03T20:34:26.955838+00:00",
+    "current_page": "/quiz",
+    "last_action": "Викторина (quiz-4): +20 очков",
     "activity_log": [
+      {
+        "action": "progress",
+        "detail": "Викторина (quiz-4): +20 очков",
+        "page": "/quiz",
+        "at": "2026-12-03T20:34:26.955838+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Викторина (quiz-3): +0 очков",
+        "page": "/quiz",
+        "at": "2026-12-03T20:01:31.661468+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Викторина (quiz-2): +0 очков",
+        "page": "/quiz",
+        "at": "2026-12-03T19:53:33.854319+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Викторина (quiz-1): +10 очков",
+        "page": "/quiz",
+        "at": "2026-12-03T19:53:21.596226+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T19:52:07.650499+00:00"
+      },
       {
         "action": "logout",
         "detail": "Выход из системы",
@@ -1204,11 +1304,58 @@
         "at": "2026-12-02T16:20:30.809384+00:00"
       }
     ],
-    "level": 3,
-    "rank": "Исследователь",
-    "stage": "Этап 2: Изучение созвездий",
-    "sessions": [],
-    "completed_quizzes": {}
+    "level": 6,
+    "rank": "Навигатор",
+    "stage": "Этап 4: Практика и викторины",
+    "sessions": [
+      {
+        "id": "sess-1-1796327527",
+        "started_at": "2026-12-03T19:52:07.650499+00:00",
+        "ended_at": null,
+        "status": "active",
+        "entry_page": "/auth/login",
+        "last_page": "/quiz",
+        "last_activity": "2026-12-03T20:34:26.955838+00:00",
+        "events": [
+          {
+            "action": "progress",
+            "detail": "Викторина (quiz-4): +20 очков",
+            "page": "/quiz",
+            "at": "2026-12-03T20:34:26.955838+00:00"
+          },
+          {
+            "action": "progress",
+            "detail": "Викторина (quiz-3): +0 очков",
+            "page": "/quiz",
+            "at": "2026-12-03T20:01:31.661468+00:00"
+          },
+          {
+            "action": "progress",
+            "detail": "Викторина (quiz-2): +0 очков",
+            "page": "/quiz",
+            "at": "2026-12-03T19:53:33.854319+00:00"
+          },
+          {
+            "action": "progress",
+            "detail": "Викторина (quiz-1): +10 очков",
+            "page": "/quiz",
+            "at": "2026-12-03T19:53:21.596226+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-03T19:52:07.650499+00:00"
+          }
+        ]
+      }
+    ],
+    "completed_quizzes": {
+      "quiz-1": 10,
+      "quiz-2": 0,
+      "quiz-3": 0,
+      "quiz-4": 20
+    }
   },
   {
     "id": 7,

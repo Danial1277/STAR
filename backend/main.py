@@ -6,7 +6,7 @@ from typing import Optional, List, Any
 import json
 import os
 
-app = FastAPI(title="Созвездия API", version="6.2")
+app = FastAPI(title="Созвездия API", version="6.3")
 
 app.add_middleware(
     CORSMiddleware,
@@ -282,9 +282,11 @@ class StandaloneStarModel(BaseModel):
 
 
 class QuizQuestion(BaseModel):
+    quiz_id: Optional[str] = "quiz-1"
     question: str
     options: list[str]
     answer: str
+    explanation: Optional[str] = ""
 
 
 class NoteModel(BaseModel):
@@ -456,7 +458,14 @@ def add_quiz(q: QuizQuestion):
         except (ValueError, TypeError):
             pass
     new_id = max(existing_ids, default=0) + 1
-    new_q = {"id": new_id, **q.dict()}
+    new_q = {
+        "id": new_id,
+        "quiz_id": q.quiz_id or "quiz-1",
+        "question": q.question,
+        "options": q.options,
+        "answer": q.answer,
+        "explanation": q.explanation or "",
+    }
     quiz.append(new_q)
     save_json(QUIZ_PATH, quiz)
     return {"message": "Вопрос добавлен", "item": new_q}
@@ -465,11 +474,16 @@ def add_quiz(q: QuizQuestion):
 @app.put("/api/quiz/{q_id}", dependencies=[Depends(require_admin)])
 def update_quiz(q_id: int, q: QuizQuestion):
     quiz = load_json(QUIZ_PATH)
-    for item in quiz:
+    for idx, item in enumerate(quiz):
         if item.get("id") == q_id:
-            item["question"] = q.question
-            item["options"] = q.options
-            item["answer"] = q.answer
+            quiz[idx] = {
+                "id": q_id,
+                "quiz_id": q.quiz_id or "quiz-1",
+                "question": q.question,
+                "options": q.options,
+                "answer": q.answer,
+                "explanation": q.explanation or "",
+            }
             save_json(QUIZ_PATH, quiz)
             return {"message": "Вопрос обновлён"}
     raise HTTPException(status_code=404, detail="Вопрос не найден")
@@ -530,27 +544,44 @@ def leaderboard():
 def get_users():
     users = [normalize_user(u) for u in load_json(USERS_PATH)]
     save_json(USERS_PATH, users)
-    return [
-        {
-            "id": u.get("id"),
-            "username": u.get("username"),
-            "email": u.get("email"),
-            "password": u.get("password", ""),
-            "role": u.get("role", "user"),
-            "score": u.get("score", 0),
-            "level": u.get("level", 1),
-            "rank": u.get("rank", "Новичок"),
-            "stage": u.get("stage", "Этап 0: Знакомство"),
-            "is_online": u.get("is_online", False),
-            "login_count": u.get("login_count", 0),
-            "logout_count": u.get("logout_count", 0),
-            "studied": u.get("studied", []),
-            "favorites": u.get("favorites", []),
-            "studied_count": len(u.get("studied", [])),
-            "favorites_count": len(u.get("favorites", [])),
-        }
-        for u in users
-    ]
+    result = []
+    for u in users:
+        sessions = u.get("sessions") or []
+        logs = u.get("activity_log") or []
+        timestamps = [
+            str(x)
+            for x in [
+                u.get("last_seen"),
+                *[s.get("started_at") for s in sessions if s.get("started_at")],
+                *[e.get("at") for e in logs if e.get("at")],
+            ]
+            if x
+        ]
+        first_seen = min(timestamps) if timestamps else ""
+        last_seen = max(timestamps) if timestamps else (u.get("last_seen") or "")
+        result.append(
+            {
+                "id": u.get("id"),
+                "username": u.get("username"),
+                "email": u.get("email"),
+                "password": u.get("password", ""),
+                "role": u.get("role", "user"),
+                "score": u.get("score", 0),
+                "level": u.get("level", 1),
+                "rank": u.get("rank", "Новичок"),
+                "stage": u.get("stage", "Этап 0: Знакомство"),
+                "is_online": u.get("is_online", False),
+                "login_count": u.get("login_count", 0),
+                "logout_count": u.get("logout_count", 0),
+                "last_seen": last_seen,
+                "first_seen": first_seen,
+                "studied": u.get("studied", []),
+                "favorites": u.get("favorites", []),
+                "studied_count": len(u.get("studied", [])),
+                "favorites_count": len(u.get("favorites", [])),
+            }
+        )
+    return result
 
 
 @app.put("/api/users/{user_id}", dependencies=[Depends(require_admin)])
