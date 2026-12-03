@@ -93,7 +93,7 @@ export default function SurveillanceTab() {
 					const parsed = JSON.parse(stored)
 					if (parsed?.role) roleHeader = parsed.role
 				}
-			} catch {}
+			} catch { }
 
 			const res = await fetch(`${API_BASE}/api/admin/surveillance`, {
 				cache: 'no-store',
@@ -148,38 +148,16 @@ export default function SurveillanceTab() {
 					<button
 						type='button'
 						onClick={() => setOnlyOnline(prev => !prev)}
-						className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-							onlyOnline
-								? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-								: 'border-slate-800 bg-[#0b1322] text-slate-300'
-						}`}
+						className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${onlyOnline
+							? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+							: 'border-slate-800 bg-[#0b1322] text-slate-300'
+							}`}
 					>
 						{onlyOnline ? 'Только онлайн: ВКЛ' : 'Все пользователи'}
 					</button>
 
-					<button
-						type='button'
-						onClick={() => setAutoRefresh(prev => !prev)}
-						className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-							autoRefresh
-								? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-300'
-								: 'border-slate-800 bg-[#0b1322] text-slate-400'
-						}`}
-					>
-						<Radio className='h-3.5 w-3.5' />
-						<span>Авто (5с): {autoRefresh ? 'ВКЛ' : 'ВЫКЛ'}</span>
-					</button>
 
-					<button
-						type='button'
-						onClick={loadSurveillance}
-						className='inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0b1322] px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-500/50'
-					>
-						<RefreshCw
-							className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
-						/>
-						<span>Сейчас</span>
-					</button>
+
 				</div>
 			</div>
 
@@ -219,9 +197,8 @@ export default function SurveillanceTab() {
 											<td className='px-4 py-3'>
 												<div className='flex items-center gap-2'>
 													<span
-														className={`h-2 w-2 rounded-full ${
-															u.is_online ? 'bg-emerald-400' : 'bg-slate-600'
-														}`}
+														className={`h-2 w-2 rounded-full ${u.is_online ? 'bg-emerald-400' : 'bg-slate-600'
+															}`}
 													/>
 													<span className='text-sm font-semibold text-white'>
 														{u.username}
