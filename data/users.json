@@ -681,16 +681,22 @@
     "email": "go6996@gmail.com",
     "password": "123",
     "role": "admin",
-    "score": 0,
+    "score": 30,
     "favorites": [],
     "studied": [],
     "is_online": true,
     "login_count": 18,
     "logout_count": 17,
-    "last_seen": "2026-12-03T07:26:30.340006+00:00",
-    "current_page": "/auth/login",
-    "last_action": "Вход в систему",
+    "last_seen": "2026-12-03T07:45:47.326517+00:00",
+    "current_page": "/quiz",
+    "last_action": "Рекорд викторины: 30",
     "activity_log": [
+      {
+        "action": "progress",
+        "detail": "Рекорд викторины: 30",
+        "page": "/quiz",
+        "at": "2026-12-03T07:45:47.326517+00:00"
+      },
       {
         "action": "login",
         "detail": "Вход в систему",
@@ -902,9 +908,9 @@
         "at": "2026-12-02T16:08:36.490227+00:00"
       }
     ],
-    "level": 1,
-    "rank": "Новичок",
-    "stage": "Этап 0: Знакомство"
+    "level": 4,
+    "rank": "Исследователь",
+    "stage": "Этап 2: Изучение созвездий"
   },
   {
     "id": 5,
