@@ -6,124 +6,161 @@ import { Award, CheckCircle2, Heart } from 'lucide-react';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
 
+const parseValidIds = (arr: any[]): number[] => {
+    if (!Array.isArray(arr)) return [];
+    const nums = arr
+        .map((x) => Number(x))
+        .filter((n) => Number.isInteger(n) && n > 0);
+    return Array.from(new Set(nums));
+};
+
+const getValidId = (c: any): number | null => {
+    const n = Number(c?.id);
+    return Number.isInteger(n) && n > 0 ? n : null;
+};
+
 export default function UserProgressPage() {
     const [user, setUser] = useState<any>(null);
     const [constellations, setConstellations] = useState<any[]>([]);
-    const [favorites, setFavorites] = useState<string[]>([]);
-    const [studied, setStudied] = useState<string[]>([]);
+    const [favorites, setFavorites] = useState<number[]>([]);
+    const [studied, setStudied] = useState<number[]>([]);
     const [statusMsg, setStatusMsg] = useState<string>('');
 
-    const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const latestRef = useRef<{ favs: string[]; studied: string[] }>({ favs: [], studied: [] });
-    const versionRef = useRef<number>(0);
-    const didInitRef = useRef<boolean>(false);
+    const userRef = useRef<any>(null);
+    const favsRef = useRef<number[]>([]);
+    const studiedRef = useRef<number[]>([]);
+    const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const reqSeqRef = useRef<number>(0);
 
     useEffect(() => {
-        if (didInitRef.current) return;
-        didInitRef.current = true;
-
         try {
             const stored = localStorage.getItem('user');
             if (stored) {
                 const parsed = JSON.parse(stored);
+                userRef.current = parsed;
                 setUser(parsed);
-                const initFavs = Array.isArray(parsed?.favorites) ? parsed.favorites.map(String) : [];
-                const initStudied = Array.isArray(parsed?.studied) ? parsed.studied.map(String) : [];
+
+                const initFavs = parseValidIds(parsed?.favorites);
+                const initStudied = parseValidIds(parsed?.studied);
+
+                favsRef.current = initFavs;
+                studiedRef.current = initStudied;
                 setFavorites(initFavs);
                 setStudied(initStudied);
-                latestRef.current = { favs: initFavs, studied: initStudied };
             }
         } catch { }
 
         fetch(`${API_BASE}/api/constellations`)
             .then((res) => (res.ok ? res.json() : []))
             .then((data) => {
-                if (Array.isArray(data)) setConstellations(data);
+                if (Array.isArray(data)) {
+                    setConstellations(data);
+                }
             })
             .catch(() => { });
 
         return () => {
-            if (timerRef.current) clearTimeout(timerRef.current);
+            if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         };
     }, []);
 
-    const queueSave = (nextFavs: string[], nextStudied: string[]) => {
-        versionRef.current += 1;
-        const currentVersion = versionRef.current;
-        latestRef.current = { favs: nextFavs, studied: nextStudied };
+    const scheduleSave = (nextFavs: number[], nextStudied: number[]) => {
+        const cleanFavs = parseValidIds(nextFavs);
+        const cleanStudied = parseValidIds(nextStudied);
 
-        if (!user?.email) {
+        favsRef.current = cleanFavs;
+        studiedRef.current = cleanStudied;
+        setFavorites(cleanFavs);
+        setStudied(cleanStudied);
+
+        const currentUser = userRef.current;
+        if (currentUser) {
+            const updatedLocal = {
+                ...currentUser,
+                favorites: cleanFavs,
+                studied: cleanStudied,
+            };
+            userRef.current = updatedLocal;
+            setUser(updatedLocal);
+            try {
+                localStorage.setItem('user', JSON.stringify(updatedLocal));
+            } catch { }
+        }
+
+        if (!currentUser?.email) {
             setStatusMsg('Войдите в аккаунт, чтобы прогресс сохранялся на сервере');
             return;
         }
 
-        if (timerRef.current) clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(async () => {
-            const { favs, studied: st } = latestRef.current;
-            const favNums = favs.map(Number).filter((n) => !Number.isNaN(n));
-            const studiedNums = st.map(Number).filter((n) => !Number.isNaN(n));
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        const currentSeq = ++reqSeqRef.current;
 
+        saveTimerRef.current = setTimeout(async () => {
             try {
                 const res = await fetch(`${API_BASE}/api/users/progress`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        email: String(user.email),
-                        favorites: favNums,
-                        studied: studiedNums,
+                        email: String(currentUser.email),
+                        favorites: favsRef.current,
+                        studied: studiedRef.current,
                     }),
                 });
+
                 const data = await res.json().catch(() => null);
+                if (currentSeq !== reqSeqRef.current) return;
+
                 if (res.ok && data?.user) {
-                    setUser(data.user);
+                    const serverFavs = parseValidIds(data.user.favorites);
+                    const serverStudied = parseValidIds(data.user.studied);
+
+                    const mergedUser = {
+                        ...data.user,
+                        favorites: serverFavs,
+                        studied: serverStudied,
+                    };
+
+                    userRef.current = mergedUser;
+                    setUser(mergedUser);
                     try {
-                        localStorage.setItem('user', JSON.stringify(data.user));
+                        localStorage.setItem('user', JSON.stringify(mergedUser));
                     } catch { }
 
-                    // Обновляем массивы из ответа только если пользователь не сделал новый клик позже
-                    if (currentVersion === versionRef.current) {
-                        const serverFavs = Array.isArray(data.user.favorites)
-                            ? data.user.favorites.map(String)
-                            : favs;
-                        const serverStudied = Array.isArray(data.user.studied)
-                            ? data.user.studied.map(String)
-                            : st;
-                        setFavorites(serverFavs);
-                        setStudied(serverStudied);
-                        latestRef.current = { favs: serverFavs, studied: serverStudied };
-                        setStatusMsg(
-                            `Сохранено • Уровень ${data.user.level ?? 1} (${data.user.rank ?? 'Новичок'})`
-                        );
-                    }
-                } else if (currentVersion === versionRef.current) {
-                    setStatusMsg('Ошибка сохранения на сервере');
+                    favsRef.current = serverFavs;
+                    studiedRef.current = serverStudied;
+                    setFavorites(serverFavs);
+                    setStudied(serverStudied);
+
+                    setStatusMsg(
+                        `Сохранено • Уровень ${mergedUser.level ?? 1} (${mergedUser.rank ?? 'Новичок'})`
+                    );
+                } else {
+                    setStatusMsg(data?.detail || 'Ошибка сохранения на сервере');
                 }
             } catch {
-                if (currentVersion === versionRef.current) {
+                if (currentSeq === reqSeqRef.current) {
                     setStatusMsg('Нет связи с бэкендом');
                 }
             }
         }, 250);
     };
 
-    const handleToggleStudied = (key: string) => {
-        setStudied((prev) => {
-            const next = prev.includes(key)
-                ? prev.filter((x) => x !== key)
-                : [...prev, key];
-            queueSave(favorites, next);
-            return next;
-        });
+    const handleToggleStudied = (id: number) => {
+        if (!Number.isInteger(id) || id <= 0) return;
+        const current = studiedRef.current;
+        const nextStudied = current.includes(id)
+            ? current.filter((x) => x !== id)
+            : [...current, id];
+        scheduleSave(favsRef.current, nextStudied);
     };
 
-    const handleToggleFavorite = (key: string) => {
-        setFavorites((prev) => {
-            const next = prev.includes(key)
-                ? prev.filter((x) => x !== key)
-                : [...prev, key];
-            queueSave(next, studied);
-            return next;
-        });
+    const handleToggleFavorite = (id: number) => {
+        if (!Number.isInteger(id) || id <= 0) return;
+        const current = favsRef.current;
+        const nextFavs = current.includes(id)
+            ? current.filter((x) => x !== id)
+            : [...current, id];
+        scheduleSave(nextFavs, studiedRef.current);
     };
 
     const rankTitle = user?.rank || 'Новичок';
@@ -157,14 +194,14 @@ export default function UserProgressPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {constellations.map((c, idx) => {
-                            const key = c?.id !== undefined && c?.id !== null && String(c.id) !== ''
-                                ? String(c.id)
-                                : `idx-${idx}`;
-                            const isFav = favorites.includes(key);
-                            const isDone = studied.includes(key);
+                            const validId = getValidId(c);
+                            const reactKey = validId !== null ? `id-${validId}` : `idx-${idx}`;
+                            const isFav = validId !== null && favorites.includes(validId);
+                            const isDone = validId !== null && studied.includes(validId);
+
                             return (
                                 <div
-                                    key={key}
+                                    key={reactKey}
                                     className="bg-slate-950/90 border border-slate-800 p-4 rounded-xl flex justify-between items-center gap-3"
                                 >
                                     <div>
@@ -178,8 +215,9 @@ export default function UserProgressPage() {
                                     <div className="flex items-center gap-2">
                                         <button
                                             type="button"
-                                            onClick={() => handleToggleStudied(key)}
-                                            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${isDone
+                                            disabled={validId === null}
+                                            onClick={() => validId !== null && handleToggleStudied(validId)}
+                                            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer disabled:opacity-40 ${isDone
                                                 ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700'
                                                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'
                                                 }`}
@@ -189,8 +227,9 @@ export default function UserProgressPage() {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => handleToggleFavorite(key)}
-                                            className={`p-2 rounded-lg border transition cursor-pointer ${isFav
+                                            disabled={validId === null}
+                                            onClick={() => validId !== null && handleToggleFavorite(validId)}
+                                            className={`p-2 rounded-lg border transition cursor-pointer disabled:opacity-40 ${isFav
                                                 ? 'bg-rose-950/80 text-rose-400 border-rose-700'
                                                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-rose-400'
                                                 }`}

@@ -7,26 +7,217 @@
     "role": "user",
     "score": 10,
     "favorites": [
-      6,
       5,
       7,
       9,
-      8
+      8,
+      1,
+      3,
+      2
     ],
     "studied": [
       6,
       8,
-      7,
       9,
-      5
+      2,
+      7,
+      5,
+      3,
+      4
     ],
     "is_online": false,
-    "login_count": 10,
-    "logout_count": 8,
-    "last_seen": "2026-12-03T06:36:52.234969+00:00",
+    "login_count": 12,
+    "logout_count": 10,
+    "last_seen": "2026-12-03T07:25:24.801322+00:00",
     "current_page": "/dashboard/progress",
     "last_action": "Выход из системы",
     "activity_log": [
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:25:24.801322+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 8, избранное: 7",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:25:18.458892+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 8, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:25:15.228053+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 8, избранное: 9",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:25:11.480641+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T07:24:20.687300+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:41.584212+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 9, избранное: 9",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:38.820619+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 9, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:37.874633+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 8, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:36.596744+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 7, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:35.729907+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 6, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:34.681443+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 5, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:32.753270+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 4, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:30.354794+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 5, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:29.209273+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 6, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:27.655904+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 7, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:23:25.607666+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 8, избранное: 8",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:21:07.874175+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 8, избранное: 7",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:21:03.905726+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 7, избранное: 7",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:20:24.441327+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 7, избранное: 6",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:20:23.260214+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 7, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:20:18.965932+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 6, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:20:17.159179+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 5, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:12:22.444683+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 4, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:12:19.769520+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 5, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:10:45.319329+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 4, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:10:44.666096+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 5, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:10:43.493320+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 4, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:10:42.416603+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 5, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:10:41.207522+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 4, избранное: 5",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:10:39.785554+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T06:45:13.686974+00:00"
+      },
       {
         "action": "logout",
         "detail": "Выход из системы",
@@ -80,196 +271,10 @@
         "detail": "Изучено: 4, избранное: 5",
         "page": "/dashboard/progress",
         "at": "2026-12-02T17:23:04.136776+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 3, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:23:03.335133+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 2, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:23:02.256049+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 3, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:23:01.208993+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:23:00.262098+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 5, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:58.964974+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:58.202004+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 5, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:56.893109+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:56.098807+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 5, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:51.575049+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:50.916339+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 5, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:49.439238+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:47.674796+00:00"
-      },
-      {
-        "action": "login",
-        "detail": "Вход в систему",
-        "page": "/auth/login",
-        "at": "2026-12-02T17:22:10.429036+00:00"
-      },
-      {
-        "action": "logout",
-        "detail": "Выход из системы",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:22:01.179051+00:00"
-      },
-      {
-        "action": "login",
-        "detail": "Вход в систему",
-        "page": "/auth/login",
-        "at": "2026-12-02T17:15:15.481688+00:00"
-      },
-      {
-        "action": "logout",
-        "detail": "Выход из системы",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:13:03.645999+00:00"
-      },
-      {
-        "action": "login",
-        "detail": "Вход в систему",
-        "page": "/auth/login",
-        "at": "2026-12-02T17:12:53.773679+00:00"
-      },
-      {
-        "action": "logout",
-        "detail": "Выход из системы",
-        "page": "/dashboard",
-        "at": "2026-12-02T16:59:21.543939+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 5, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:59:14.326150+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 5, избранное: 4",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:59:11.553791+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 5, избранное: 3",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:59:06.835360+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 3",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:59:02.830691+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 3, избранное: 3",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:56:59.569614+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 3, избранное: 3",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:56:55.681639+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 2, избранное: 3",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:56:51.500934+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 2, избранное: 3",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:56:49.634912+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 2, избранное: 3",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:56:46.008066+00:00"
-      },
-      {
-        "action": "login",
-        "detail": "Вход в систему",
-        "page": "/auth/login",
-        "at": "2026-12-02T16:56:41.728826+00:00"
-      },
-      {
-        "action": "logout",
-        "detail": "Выход из системы",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:53:31.659211+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 2, избранное: 3",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:53:28.514789+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 2, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:53:27.844751+00:00"
       }
     ],
-    "level": 7,
-    "rank": "Астроном",
+    "level": 10,
+    "rank": "Магистр звёзд",
     "stage": "Этап 4: Практика и викторины"
   },
   {
@@ -278,18 +283,72 @@
     "email": "jaigo6996@gmail.com",
     "password": "123",
     "role": "user",
-    "favorites": [],
+    "favorites": [
+      1,
+      6
+    ],
     "studied": [
-      0
+      1,
+      7,
+      9,
+      6
     ],
     "score": 0,
     "is_online": false,
-    "login_count": 3,
-    "logout_count": 3,
-    "last_seen": "2026-12-02T16:52:01.292700+00:00",
+    "login_count": 4,
+    "logout_count": 4,
+    "last_seen": "2026-12-03T07:26:19.682746+00:00",
     "current_page": "/dashboard/progress",
     "last_action": "Выход из системы",
     "activity_log": [
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:26:19.682746+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 4, избранное: 2",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:26:14.241628+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 4, избранное: 1",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:26:11.205229+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 3, избранное: 1",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:26:08.302728+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 2, избранное: 1",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:26:06.802600+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 1, избранное: 1",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:26:04.340107+00:00"
+      },
+      {
+        "action": "progress",
+        "detail": "Изучено: 1, избранное: 0",
+        "page": "/dashboard/progress",
+        "at": "2026-12-03T07:26:02.609310+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T07:25:58.866682+00:00"
+      },
       {
         "action": "logout",
         "detail": "Выход из системы",
@@ -481,59 +540,11 @@
         "detail": "Изучено: 4, избранное: 2",
         "page": "/dashboard/progress",
         "at": "2026-12-02T16:47:15.218517+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:47:15.052707+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:47:14.864495+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:47:14.685587+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:47:14.482798+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:47:14.317710+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:47:14.107011+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:47:13.935429+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 2",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T16:47:13.762593+00:00"
       }
     ],
-    "level": 2,
-    "rank": "Новичок",
-    "stage": "Этап 1: Первые шаги"
+    "level": 5,
+    "rank": "Навигатор",
+    "stage": "Этап 2: Изучение созвездий"
   },
   {
     "id": 3,
@@ -674,12 +685,48 @@
     "favorites": [],
     "studied": [],
     "is_online": true,
-    "login_count": 15,
-    "logout_count": 14,
-    "last_seen": "2026-12-03T06:37:18.453202+00:00",
+    "login_count": 18,
+    "logout_count": 17,
+    "last_seen": "2026-12-03T07:26:30.340006+00:00",
     "current_page": "/auth/login",
     "last_action": "Вход в систему",
     "activity_log": [
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T07:26:30.340006+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/users",
+        "at": "2026-12-03T07:25:47.777710+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T07:25:34.133041+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/users",
+        "at": "2026-12-03T07:24:12.624831+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-03T07:23:54.293368+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/users",
+        "at": "2026-12-03T06:44:55.648106+00:00"
+      },
       {
         "action": "login",
         "detail": "Вход в систему",

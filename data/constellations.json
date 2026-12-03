@@ -1,6 +1,6 @@
 [
   {
-    "id": "ursa-major",
+    "id": "1",
     "name": "Большая Медведица",
     "latin": "Ursa Major",
     "season": "Весна",
@@ -39,7 +39,7 @@
     ]
   },
   {
-    "id": "orion",
+    "id": "2",
     "name": "Орион",
     "latin": "Orion",
     "season": "Зима",
@@ -78,7 +78,7 @@
     ]
   },
   {
-    "id": "cassiopeia",
+    "id": "3",
     "name": "Кассиопея",
     "latin": "Cassiopeia",
     "season": "Осень",
@@ -111,7 +111,7 @@
     ]
   },
   {
-    "id": "cygnus",
+    "id": "4",
     "name": "Лебедь",
     "latin": "Cygnus",
     "season": "Лето",
