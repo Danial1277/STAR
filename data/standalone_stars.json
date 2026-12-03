@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "name": "star12",
+    "latin": "star12",
+    "magnitude": 1.0,
+    "ra": "",
+    "dec": "",
+    "season": "Зима",
+    "description": "star"
+  },
+  {
+    "id": 2,
+    "name": "star33",
+    "latin": "star33",
+    "magnitude": 1.0,
+    "ra": "",
+    "dec": "",
+    "season": "Зима",
+    "description": "star 33"
+  }
+]

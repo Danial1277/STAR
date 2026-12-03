@@ -15,9 +15,13 @@ import {
 	X,
 } from 'lucide-react';
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+
 export default function MapPage() {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const [constellations, setConstellations] = useState<any[]>([]);
+	const [standaloneStars, setStandaloneStars] = useState<any[]>([]);
+	const [showStandalone, setShowStandalone] = useState(true);
 	const [selectedConstellation, setSelectedConstellation] = useState<any>(null);
 	const [viewAll, setViewAll] = useState(false);
 
@@ -43,10 +47,13 @@ export default function MapPage() {
 			color: colors[Math.floor(Math.random() * colors.length)],
 		}));
 
-		fetch('http://127.0.0.1:8000/api/constellations')
-			.then((res) => res.json())
-			.then((data) => {
-				const processed = data.map((c: any) => {
+		Promise.all([
+			fetch(`${API_BASE}/api/constellations`).then((res) => (res.ok ? res.json() : [])),
+			fetch(`${API_BASE}/api/stars`).then((res) => (res.ok ? res.json() : [])),
+		])
+			.then(([data, starsData]) => {
+				const rawList = Array.isArray(data) ? data : [];
+				const processed = rawList.map((c: any) => {
 					if (!c.stars || c.stars.length === 0) {
 						return {
 							...c,
@@ -67,6 +74,27 @@ export default function MapPage() {
 
 				setConstellations(processed);
 				if (processed.length > 0) setSelectedConstellation(processed[0]);
+
+				const rawStars = Array.isArray(starsData) ? starsData : [];
+				const positionedStars = rawStars.map((st: any, idx: number) => {
+					const angle = (idx * 2.39996) % (Math.PI * 2);
+					const ringRadius = 190 + (idx % 4) * 95;
+					const defaultX = Math.round(Math.cos(angle) * ringRadius);
+					const defaultY = Math.round(Math.sin(angle) * ringRadius);
+					return {
+						...st,
+						isStandalone: true,
+						x: typeof st?.x === 'number' ? st.x : defaultX,
+						y: typeof st?.y === 'number' ? st.y : defaultY,
+						size: Math.max(5, 7.5 - (Number(st?.magnitude ?? 1.5) * 0.5)),
+						color: '#fbbf24',
+						type: `Одиночная звезда (mag ${st?.magnitude ?? 1.0})`,
+						distance: st?.season ? `Сезон: ${st.season}` : 'Вне созвездия',
+						constellationName: 'Одиночная звезда (без созвездия)',
+						constellationLatin: st?.latin || 'Standalone Star',
+					};
+				});
+				setStandaloneStars(positionedStars);
 			})
 			.catch((err) => console.error('Ошибка загрузки:', err));
 	}, []);
@@ -103,6 +131,15 @@ export default function MapPage() {
 	const findStarAt = (worldX: number, worldY: number) => {
 		const list = viewAll ? constellations : selectedConstellation ? [selectedConstellation] : [];
 		const hitRadius = 22 / scale;
+
+		if (showStandalone) {
+			for (const star of standaloneStars) {
+				const dist = Math.hypot(worldX - star.x, worldY - star.y);
+				if (dist <= hitRadius) {
+					return star;
+				}
+			}
+		}
 
 		for (let cIndex = 0; cIndex < list.length; cIndex++) {
 			const c = list[cIndex];
@@ -256,13 +293,52 @@ export default function MapPage() {
 				});
 			});
 
+			// Одиночные звёзды без созвездий
+			if (showStandalone) {
+				standaloneStars.forEach((star: any, idx: number) => {
+					const sx = star.x;
+					const sy = star.y;
+					const isHovered = hoveredStar?.isStandalone && hoveredStar?.id === star.id && hoveredStar?.name === star.name;
+					const isSelected = selectedStar?.isStandalone && selectedStar?.id === star.id && selectedStar?.name === star.name;
+
+					const baseRadius = (star.size || 6) / scale;
+					const radius = isHovered || isSelected ? baseRadius * 1.5 : baseRadius;
+
+					const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius * 5.5);
+					glow.addColorStop(0, '#fbbf24');
+					glow.addColorStop(0.45, 'rgba(251, 191, 36, 0.45)');
+					glow.addColorStop(1, 'transparent');
+					ctx.beginPath();
+					ctx.arc(sx, sy, radius * 5.5, 0, Math.PI * 2);
+					ctx.fillStyle = glow;
+					ctx.fill();
+
+					if (isHovered || isSelected) {
+						ctx.beginPath();
+						ctx.arc(sx, sy, radius * 2.5, 0, Math.PI * 2);
+						ctx.strokeStyle = '#fde047';
+						ctx.lineWidth = 2 / scale;
+						ctx.stroke();
+					}
+
+					ctx.beginPath();
+					ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+					ctx.fillStyle = '#fef08a';
+					ctx.fill();
+
+					ctx.font = `${isHovered || isSelected ? 'bold ' : ''}${13.5 / scale}px sans-serif`;
+					ctx.fillStyle = '#fde68a';
+					ctx.fillText(`★ ${star.name || `Звезда #${idx + 1}`}`, sx + radius + 8 / scale, sy + 4 / scale);
+				});
+			}
+
 			ctx.restore();
 			animId = requestAnimationFrame(render);
 		};
 
 		render();
 		return () => cancelAnimationFrame(animId);
-	}, [constellations, selectedConstellation, viewAll, scale, offset, hoveredStar, selectedStar]);
+	}, [constellations, standaloneStars, showStandalone, selectedConstellation, viewAll, scale, offset, hoveredStar, selectedStar]);
 
 	const handleMouseDown = (e: React.MouseEvent) => {
 		setIsDragging(true);
@@ -299,7 +375,7 @@ export default function MapPage() {
 							onClick={() => stepConstellation(-1)}
 							disabled={viewAll}
 							title="Предыдущее созвездие"
-							className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 transition"
+							className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 transition cursor-pointer"
 						>
 							<ChevronLeft className="w-5 h-5" />
 						</button>
@@ -326,7 +402,7 @@ export default function MapPage() {
 							onClick={() => stepConstellation(1)}
 							disabled={viewAll}
 							title="Следующее созвездие"
-							className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 transition"
+							className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 transition cursor-pointer"
 						>
 							<ChevronRight className="w-5 h-5" />
 						</button>
@@ -338,13 +414,24 @@ export default function MapPage() {
 								setScale(nextAll ? 0.65 : 1);
 								setOffset({ x: 0, y: 0 });
 							}}
-							className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition border ${viewAll
+							className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition border cursor-pointer ${viewAll
 								? 'bg-cyan-500 text-slate-950 border-cyan-400'
 								: 'bg-slate-950 text-cyan-400 border-cyan-500/40 hover:bg-cyan-950/60'
 								}`}
 						>
 							{viewAll ? <Sparkles className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
 							<span>{viewAll ? 'Показано всё небо' : 'Все созвездия'}</span>
+						</button>
+
+						<button
+							onClick={() => setShowStandalone((prev) => !prev)}
+							className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition border cursor-pointer ${showStandalone
+								? 'bg-amber-400/20 text-amber-300 border-amber-400/50'
+								: 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+								}`}
+						>
+							<Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+							<span>Одиночные звёзды ({standaloneStars.length})</span>
 						</button>
 					</div>
 
@@ -353,7 +440,7 @@ export default function MapPage() {
 					</div>
 				</div>
 
-				{/* Холст + Крупные кнопки навигации в стиле 2ГИС */}
+				{/* Холст + Крупные кнопки навигации */}
 				<div className="relative bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
 					<canvas
 						ref={canvasRef}
@@ -369,40 +456,38 @@ export default function MapPage() {
 						className="w-full h-[640px] block"
 					/>
 
-					{/* Пульт зума и сдвига (в стиле 2ГИС — крупные удобные кнопки) */}
+					{/* Пульт зума и сдвига */}
 					<div className="absolute bottom-5 right-5 flex flex-col gap-2.5 z-20">
-						{/* Кнопки приближения / отдаления / центр */}
 						<div className="flex flex-col bg-slate-900/95 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-xl">
 							<button
 								onClick={zoomIn}
 								title="Приблизить"
-								className="p-3.5 hover:bg-cyan-500/20 text-white hover:text-cyan-300 border-b border-slate-800 transition flex items-center justify-center"
+								className="p-3.5 hover:bg-cyan-500/20 text-white hover:text-cyan-300 border-b border-slate-800 transition flex items-center justify-center cursor-pointer"
 							>
 								<Plus className="w-6 h-6" />
 							</button>
 							<button
 								onClick={resetView}
 								title="Вернуть в центр"
-								className="p-3.5 hover:bg-cyan-500/20 text-cyan-400 border-b border-slate-800 transition flex items-center justify-center"
+								className="p-3.5 hover:bg-cyan-500/20 text-cyan-400 border-b border-slate-800 transition flex items-center justify-center cursor-pointer"
 							>
 								<LocateFixed className="w-6 h-6" />
 							</button>
 							<button
 								onClick={zoomOut}
 								title="Отдалить"
-								className="p-3.5 hover:bg-cyan-500/20 text-white hover:text-cyan-300 transition flex items-center justify-center"
+								className="p-3.5 hover:bg-cyan-500/20 text-white hover:text-cyan-300 transition flex items-center justify-center cursor-pointer"
 							>
 								<Minus className="w-6 h-6" />
 							</button>
 						</div>
 
-						{/* Крестовина сдвига карты */}
 						<div className="grid grid-cols-3 gap-1 bg-slate-900/95 border border-slate-700 p-2 rounded-2xl shadow-2xl backdrop-blur-xl">
 							<div />
 							<button
 								onClick={() => panBy(0, 90)}
 								title="Сдвинуть вверх"
-								className="p-2.5 rounded-xl bg-slate-800 hover:bg-cyan-500/25 text-white flex items-center justify-center"
+								className="p-2.5 rounded-xl bg-slate-800 hover:bg-cyan-500/25 text-white flex items-center justify-center cursor-pointer"
 							>
 								<ChevronUp className="w-5 h-5" />
 							</button>
@@ -410,21 +495,21 @@ export default function MapPage() {
 							<button
 								onClick={() => panBy(90, 0)}
 								title="Сдвинуть влево"
-								className="p-2.5 rounded-xl bg-slate-800 hover:bg-cyan-500/25 text-white flex items-center justify-center"
+								className="p-2.5 rounded-xl bg-slate-800 hover:bg-cyan-500/25 text-white flex items-center justify-center cursor-pointer"
 							>
 								<ChevronLeft className="w-5 h-5" />
 							</button>
 							<button
 								onClick={resetView}
 								title="Центр"
-								className="p-2.5 rounded-xl bg-slate-950 text-[11px] font-mono text-cyan-400 flex items-center justify-center"
+								className="p-2.5 rounded-xl bg-slate-950 text-[11px] font-mono text-cyan-400 flex items-center justify-center cursor-pointer"
 							>
 								0,0
 							</button>
 							<button
 								onClick={() => panBy(-90, 0)}
 								title="Сдвинуть вправо"
-								className="p-2.5 rounded-xl bg-slate-800 hover:bg-cyan-500/25 text-white flex items-center justify-center"
+								className="p-2.5 rounded-xl bg-slate-800 hover:bg-cyan-500/25 text-white flex items-center justify-center cursor-pointer"
 							>
 								<ChevronRight className="w-5 h-5" />
 							</button>
@@ -432,7 +517,7 @@ export default function MapPage() {
 							<button
 								onClick={() => panBy(0, -90)}
 								title="Сдвинуть вниз"
-								className="p-2.5 rounded-xl bg-slate-800 hover:bg-cyan-500/25 text-white flex items-center justify-center"
+								className="p-2.5 rounded-xl bg-slate-800 hover:bg-cyan-500/25 text-white flex items-center justify-center cursor-pointer"
 							>
 								<ChevronDown className="w-5 h-5" />
 							</button>
@@ -455,7 +540,7 @@ export default function MapPage() {
 								</div>
 								<button
 									onClick={() => setSelectedStar(null)}
-									className="text-slate-400 hover:text-white bg-slate-800 p-1.5 rounded-lg"
+									className="text-slate-400 hover:text-white bg-slate-800 p-1.5 rounded-lg cursor-pointer"
 								>
 									<X className="w-4 h-4" />
 								</button>
@@ -463,24 +548,29 @@ export default function MapPage() {
 
 							<div className="space-y-2 text-xs border-t border-slate-800 pt-3">
 								<div className="flex justify-between">
+									<span className="text-slate-400">Обозначение:</span>
+									<span className="text-cyan-300 font-mono">{selectedStar.latin || selectedStar.constellationLatin || '—'}</span>
+								</div>
+								<div className="flex justify-between">
 									<span className="text-slate-400">Тип звезды:</span>
 									<span className="text-amber-300 font-semibold">{selectedStar.type || 'Главная последовательность'}</span>
 								</div>
 								<div className="flex justify-between">
-									<span className="text-slate-400">Расстояние:</span>
+									<span className="text-slate-400">Параметр:</span>
 									<span className="text-cyan-300 font-mono">{selectedStar.distance || '~150 св. лет'}</span>
 								</div>
 							</div>
 
 							<p className="text-slate-300 text-xs leading-relaxed mt-3 pt-3 border-t border-slate-800/80">
-								{selectedStar.info ||
-									`${selectedStar.name} — яркая звезда созвездия ${selectedStar.constellationName} (${selectedStar.constellationLatin}). Нажмите на другую звезду, чтобы сравнить.`}
+								{selectedStar.description ||
+									selectedStar.info ||
+									`${selectedStar.name} — звезда на карте ночного неба. Нажмите на другую звезду, чтобы сравнить.`}
 							</p>
 						</div>
 					)}
 
 					<div className="hidden sm:block absolute bottom-5 left-5 bg-slate-900/90 border border-slate-800 px-4 py-2.5 rounded-xl text-xs text-slate-300 pointer-events-none backdrop-blur-md">
-						Нажмите на звезду для справки • Используйте кнопки «+ / -» и стрелки для удобной навигации
+						Нажмите на звезду для справки • Золотистые метки «★» — одиночные звёзды вне созвездий
 					</div>
 				</div>
 			</div>

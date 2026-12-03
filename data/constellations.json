@@ -359,5 +359,72 @@
       ]
     ],
     "id": 9
+  },
+  {
+    "name": "дева",
+    "latin": "deva",
+    "description": "star",
+    "season": "Весна",
+    "startMonth": 1,
+    "startDay": 1,
+    "endMonth": 12,
+    "endDay": 31,
+    "stars": [
+      {
+        "name": "Звезда 1",
+        "x": -44,
+        "y": -43,
+        "size": 5.5,
+        "color": "#38bdf8",
+        "type": "Главная последовательность",
+        "distance": "150 св. лет"
+      }
+    ],
+    "lines": [],
+    "id": 10
+  },
+  {
+    "name": "star1",
+    "latin": "star1",
+    "description": "Описание созвездия",
+    "season": "Зима",
+    "startMonth": 1,
+    "startDay": 1,
+    "endMonth": 12,
+    "endDay": 31,
+    "stars": [
+      {
+        "id": 1,
+        "name": "Звезда 1",
+        "x": 32.4,
+        "y": 36.5,
+        "mag": 1.5
+      },
+      {
+        "id": 2,
+        "name": "Звезда 2",
+        "x": 58.3,
+        "y": 55.6,
+        "mag": 1.5
+      },
+      {
+        "id": 3,
+        "name": "Звезда 3",
+        "x": 68.3,
+        "y": 27.4,
+        "mag": 1.5
+      }
+    ],
+    "lines": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "id": 11
   }
 ]

@@ -6,7 +6,7 @@ from typing import Optional, List, Any
 import json
 import os
 
-app = FastAPI(title="Созвездия API", version="6.0")
+app = FastAPI(title="Созвездия API", version="6.2")
 
 app.add_middleware(
     CORSMiddleware,
@@ -17,6 +17,7 @@ app.add_middleware(
 )
 
 DATA_PATH = os.path.join(os.path.dirname(__file__), "../data/constellations.json")
+STARS_PATH = os.path.join(os.path.dirname(__file__), "../data/standalone_stars.json")
 USERS_PATH = os.path.join(os.path.dirname(__file__), "../data/users.json")
 QUIZ_PATH = os.path.join(os.path.dirname(__file__), "../data/quiz.json")
 NOTES_PATH = os.path.join(os.path.dirname(__file__), "../data/notes.json")
@@ -81,6 +82,7 @@ def normalize_user(u: dict[str, Any]) -> dict[str, Any]:
     u.setdefault("score", score)
     u.setdefault("favorites", [])
     u["studied"] = studied_list
+    u.setdefault("completed_quizzes", {})
     u.setdefault("is_online", False)
     u.setdefault("login_count", 0)
     u.setdefault("logout_count", 0)
@@ -88,6 +90,7 @@ def normalize_user(u: dict[str, Any]) -> dict[str, Any]:
     u.setdefault("current_page", "/")
     u.setdefault("last_action", "Нет активности")
     u.setdefault("activity_log", [])
+    u.setdefault("sessions", [])
     u["level"] = level
     u["rank"] = calc_rank(level)
     u["stage"] = calc_stage(u)
@@ -100,6 +103,7 @@ def append_log(u: dict[str, Any], action: str, detail: str, page: Optional[str] 
         u["current_page"] = page
     u["last_action"] = detail
     u["last_seen"] = ts
+
     logs = list(u.get("activity_log") or [])
     logs.insert(
         0,
@@ -110,7 +114,75 @@ def append_log(u: dict[str, Any], action: str, detail: str, page: Optional[str] 
             "at": ts,
         },
     )
-    u["activity_log"] = logs[:40]
+    u["activity_log"] = logs[:60]
+
+    sessions = list(u.get("sessions") or [])
+    event_item = {
+        "action": action,
+        "detail": detail,
+        "page": page or u.get("current_page", "/"),
+        "at": ts,
+    }
+
+    if action == "login":
+        sessions.insert(
+            0,
+            {
+                "id": f"sess-{len(sessions) + 1}-{int(datetime.now(timezone.utc).timestamp())}",
+                "started_at": ts,
+                "ended_at": None,
+                "status": "active",
+                "entry_page": page or "/auth/login",
+                "last_page": page or "/auth/login",
+                "last_activity": ts,
+                "events": [event_item],
+            },
+        )
+    elif action == "logout":
+        if sessions and sessions[0].get("status") == "active":
+            sessions[0]["ended_at"] = ts
+            sessions[0]["status"] = "closed"
+            sessions[0]["last_page"] = page or sessions[0].get("last_page", "/")
+            sessions[0]["last_activity"] = ts
+            ev = list(sessions[0].get("events") or [])
+            ev.insert(0, event_item)
+            sessions[0]["events"] = ev[:30]
+        else:
+            sessions.insert(
+                0,
+                {
+                    "id": f"sess-{len(sessions) + 1}-{int(datetime.now(timezone.utc).timestamp())}",
+                    "started_at": ts,
+                    "ended_at": ts,
+                    "status": "closed",
+                    "entry_page": page or "/",
+                    "last_page": page or "/",
+                    "last_activity": ts,
+                    "events": [event_item],
+                },
+            )
+    else:
+        if not sessions:
+            sessions.insert(
+                0,
+                {
+                    "id": f"sess-{int(datetime.now(timezone.utc).timestamp())}",
+                    "started_at": ts,
+                    "ended_at": None,
+                    "status": "active" if u.get("is_online") else "closed",
+                    "entry_page": page or "/",
+                    "last_page": page or "/",
+                    "last_activity": ts,
+                    "events": [],
+                },
+            )
+        sessions[0]["last_page"] = page or sessions[0].get("last_page", "/")
+        sessions[0]["last_activity"] = ts
+        ev = list(sessions[0].get("events") or [])
+        ev.insert(0, event_item)
+        sessions[0]["events"] = ev[:30]
+
+    u["sessions"] = sessions[:25]
 
 
 def get_season_by_month(month: int) -> str:
@@ -199,6 +271,16 @@ class ConstellationModel(BaseModel):
     lines: Optional[List[Any]] = []
 
 
+class StandaloneStarModel(BaseModel):
+    name: str
+    latin: Optional[str] = ""
+    magnitude: Optional[float] = 1.0
+    ra: Optional[str] = ""
+    dec: Optional[str] = ""
+    season: Optional[str] = "Зима"
+    description: Optional[str] = ""
+
+
 class QuizQuestion(BaseModel):
     question: str
     options: list[str]
@@ -214,6 +296,7 @@ class NoteModel(BaseModel):
 class ScoreModel(BaseModel):
     email: str
     score: Any
+    quiz_id: Optional[str] = None
 
 
 class ProgressModel(BaseModel):
@@ -317,6 +400,47 @@ def delete_constellation(item_id: int):
     return {"message": "Созвездие удалено"}
 
 
+@app.get("/api/stars")
+def get_standalone_stars():
+    return load_json(STARS_PATH)
+
+
+@app.post("/api/stars", dependencies=[Depends(require_admin)])
+def add_standalone_star(star: StandaloneStarModel):
+    stars = load_json(STARS_PATH)
+    existing_ids = []
+    for s in stars:
+        try:
+            existing_ids.append(int(s.get("id", 0)))
+        except (ValueError, TypeError):
+            pass
+    new_star = {"id": max(existing_ids, default=0) + 1, **star.dict()}
+    stars.append(new_star)
+    save_json(STARS_PATH, stars)
+    return {"message": "Звезда добавлена без созвездия", "item": new_star}
+
+
+@app.put("/api/stars/{star_id}", dependencies=[Depends(require_admin)])
+def update_standalone_star(star_id: int, star: StandaloneStarModel):
+    stars = load_json(STARS_PATH)
+    for item in stars:
+        if item.get("id") == star_id:
+            updated = star.dict()
+            updated["id"] = star_id
+            item.update(updated)
+            save_json(STARS_PATH, stars)
+            return {"message": "Звезда обновлена", "item": item}
+    raise HTTPException(status_code=404, detail="Звезда не найдена")
+
+
+@app.delete("/api/stars/{star_id}", dependencies=[Depends(require_admin)])
+def delete_standalone_star(star_id: int):
+    stars = load_json(STARS_PATH)
+    new_stars = [s for s in stars if s.get("id") != star_id]
+    save_json(STARS_PATH, new_stars)
+    return {"message": "Звезда удалена"}
+
+
 @app.get("/api/quiz")
 def get_quiz():
     return load_json(QUIZ_PATH)
@@ -369,10 +493,27 @@ def save_score(data: ScoreModel):
 
     for u in users:
         if u.get("email") == data.email:
-            if incoming_score > int(u.get("score") or 0):
-                u["score"] = incoming_score
+            completed = dict(u.get("completed_quizzes") or {})
+            if data.quiz_id:
+                if data.quiz_id in completed:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Эта викторина уже пройдена — повторное прохождение недоступно",
+                    )
+                completed[data.quiz_id] = incoming_score
+                u["completed_quizzes"] = completed
+                u["score"] = int(u.get("score") or 0) + incoming_score
+            else:
+                if incoming_score > int(u.get("score") or 0):
+                    u["score"] = incoming_score
+
             normalize_user(u)
-            append_log(u, "progress", f"Рекорд викторины: {u['score']}", "/quiz")
+            label = (
+                f"Викторина ({data.quiz_id}): +{incoming_score} очков"
+                if data.quiz_id
+                else f"Рекорд викторины: {u['score']}"
+            )
+            append_log(u, "progress", label, "/quiz")
             save_json(USERS_PATH, users)
             return {"message": "Счёт обновлён", "user": u}
     raise HTTPException(status_code=404, detail="Пользователь не найден")
@@ -403,6 +544,8 @@ def get_users():
             "is_online": u.get("is_online", False),
             "login_count": u.get("login_count", 0),
             "logout_count": u.get("logout_count", 0),
+            "studied": u.get("studied", []),
+            "favorites": u.get("favorites", []),
             "studied_count": len(u.get("studied", [])),
             "favorites_count": len(u.get("favorites", [])),
         }
@@ -625,6 +768,7 @@ def add_note(note: NoteModel):
     notes.append(new_note)
     save_json(NOTES_PATH, notes)
     return {"message": "Заметка сохранена", "note": new_note}
+
 
 @app.get("/api/users/me")
 def get_current_user_profile(email: str):
