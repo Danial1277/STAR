@@ -1,15 +1,80 @@
-'use client';
-import { useState, useEffect } from 'react';
+\'use client';
+import { useState, useEffect, useMemo } from 'react';
 import Navbar from '@/components/Navbar';
-import DashboardTabs from '@/components/DashboardTabs';
-import { Users, Eye, Pencil, Save, X, Heart, CheckCircle2 } from 'lucide-react';
+import { Users, Eye, Pencil, Save, X, Heart, CheckCircle2, ArrowUpDown, Search } from 'lucide-react';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+
+type UserSortMode = 'studied_desc' | 'favorites_desc' | 'alpha_asc' | 'alpha_desc';
+type SurveillanceOrder = 'latest_first' | 'earliest_first';
+
+const getLatestLoginTime = (u: any): number => {
+    const sessions = Array.isArray(u?.sessions) ? u.sessions : [];
+    const loginSessionTimes = sessions
+        .map((s: any) => Date.parse(s?.started_at || ''))
+        .filter((t: number) => !Number.isNaN(t));
+    if (loginSessionTimes.length > 0) {
+        return Math.max(...loginSessionTimes);
+    }
+
+    const logs = Array.isArray(u?.activity_log) ? u.activity_log : [];
+    const loginEventTimes = logs
+        .filter((e: any) => e?.action === 'login')
+        .map((e: any) => Date.parse(e?.at || ''))
+        .filter((t: number) => !Number.isNaN(t));
+    if (loginEventTimes.length > 0) {
+        return Math.max(...loginEventTimes);
+    }
+
+    const lastSeen = Date.parse(u?.last_seen || '');
+    return Number.isNaN(lastSeen) ? 0 : lastSeen;
+};
+
+const getEarliestLoginTime = (u: any): number => {
+    const sessions = Array.isArray(u?.sessions) ? u.sessions : [];
+    const loginSessionTimes = sessions
+        .map((s: any) => Date.parse(s?.started_at || ''))
+        .filter((t: number) => !Number.isNaN(t));
+    if (loginSessionTimes.length > 0) {
+        return Math.min(...loginSessionTimes);
+    }
+
+    const logs = Array.isArray(u?.activity_log) ? u.activity_log : [];
+    const loginEventTimes = logs
+        .filter((e: any) => e?.action === 'login')
+        .map((e: any) => Date.parse(e?.at || ''))
+        .filter((t: number) => !Number.isNaN(t));
+    if (loginEventTimes.length > 0) {
+        return Math.min(...loginEventTimes);
+    }
+
+    const firstSeen = Date.parse(u?.first_seen || u?.last_seen || '');
+    return Number.isNaN(firstSeen) ? Number.MAX_SAFE_INTEGER : firstSeen;
+};
+
+const matchesUserQuery = (u: any, rawQuery: string): boolean => {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return true;
+    const fields = [
+        u?.username,
+        u?.email,
+        u?.role,
+        u?.rank,
+        u?.stage,
+        u?.current_page,
+        u?.last_action,
+        String(u?.id ?? ''),
+    ];
+    return fields.some((val) => String(val || '').toLowerCase().includes(q));
+};
 
 export default function DashboardUsersPage() {
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [activeTab, setActiveTab] = useState<'manage' | 'surveillance'>('manage');
+    const [searchQuery, setSearchQuery] = useState('');
     const [filterMode, setFilterMode] = useState<'all' | 'online'>('all');
+    const [userSort, setUserSort] = useState<UserSortMode>('studied_desc');
+    const [surveillanceOrder, setSurveillanceOrder] = useState<SurveillanceOrder>('latest_first');
 
     const [usersList, setUsersList] = useState<any[]>([]);
     const [constellationsMap, setConstellationsMap] = useState<Record<number, string>>({});
@@ -152,42 +217,116 @@ export default function DashboardUsersPage() {
         );
     };
 
-    const visibleSurveillanceUsers =
-        filterMode === 'online'
-            ? surveillanceUsers.filter((u) => Boolean(u.is_online))
-            : surveillanceUsers;
+    const sortedUsersList = useMemo(() => {
+        const filtered = usersList.filter((u) => matchesUserQuery(u, searchQuery));
+        filtered.sort((a, b) => {
+            const studiedA = Array.isArray(a?.studied) ? a.studied.length : Number(a?.studied_count || 0);
+            const studiedB = Array.isArray(b?.studied) ? b.studied.length : Number(b?.studied_count || 0);
+            const favA = Array.isArray(a?.favorites) ? a.favorites.length : Number(a?.favorites_count || 0);
+            const favB = Array.isArray(b?.favorites) ? b.favorites.length : Number(b?.favorites_count || 0);
+            const nameA = String(a?.username || a?.email || '').trim();
+            const nameB = String(b?.username || b?.email || '').trim();
+
+            if (userSort === 'studied_desc') {
+                return studiedB - studiedA || favB - favA || nameA.localeCompare(nameB, 'ru');
+            }
+            if (userSort === 'favorites_desc') {
+                return favB - favA || studiedB - studiedA || nameA.localeCompare(nameB, 'ru');
+            }
+            if (userSort === 'alpha_asc') {
+                return nameA.localeCompare(nameB, 'ru');
+            }
+            return nameB.localeCompare(nameA, 'ru');
+        });
+        return filtered;
+    }, [usersList, searchQuery, userSort]);
+
+    const visibleSurveillanceUsers = useMemo(() => {
+        const filtered = surveillanceUsers.filter((u) => {
+            if (filterMode === 'online' && !u.is_online) return false;
+            return matchesUserQuery(u, searchQuery);
+        });
+
+        filtered.sort((a, b) => {
+            if (surveillanceOrder === 'latest_first') {
+                return getLatestLoginTime(b) - getLatestLoginTime(a);
+            }
+            return getEarliestLoginTime(a) - getEarliestLoginTime(b);
+        });
+        return filtered;
+    }, [surveillanceUsers, filterMode, searchQuery, surveillanceOrder]);
+
+    const orderedFeed = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = q
+            ? feed.filter(
+                (item) =>
+                    String(item?.username || '').toLowerCase().includes(q) ||
+                    String(item?.detail || '').toLowerCase().includes(q) ||
+                    String(item?.page || '').toLowerCase().includes(q)
+            )
+            : [...feed];
+
+        filtered.sort((a, b) => {
+            const ta = Date.parse(a?.at || '') || 0;
+            const tb = Date.parse(b?.at || '') || 0;
+            return surveillanceOrder === 'latest_first' ? tb - ta : ta - tb;
+        });
+        return filtered;
+    }, [feed, searchQuery, surveillanceOrder]);
 
     return (
         <main className="min-h-screen bg-[#030712] text-slate-100 flex flex-col">
             <Navbar />
 
             <div className="flex-1 p-6 md:p-8 max-w-6xl mx-auto w-full space-y-6">
-                <DashboardTabs role={currentUser?.role || 'admin'} />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('manage')}
+                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${activeTab === 'manage'
+                                ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                                : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+                                }`}
+                        >
+                            <Users className="w-4 h-4" />
+                            <span>Пользователи и редактор</span>
+                        </button>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('manage')}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${activeTab === 'manage'
-                            ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                            : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
-                            }`}
-                    >
-                        <Users className="w-4 h-4" />
-                        <span>Пользователи и редактор</span>
-                    </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('surveillance')}
+                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${activeTab === 'surveillance'
+                                ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                                : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+                                }`}
+                        >
+                            <Eye className="w-4 h-4" />
+                            <span>Слежка</span>
+                        </button>
+                    </div>
 
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('surveillance')}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${activeTab === 'surveillance'
-                            ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                            : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
-                            }`}
-                    >
-                        <Eye className="w-4 h-4" />
-                        <span>Слежка</span>
-                    </button>
+                    <div className="relative w-full sm:w-72">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                            type="text"
+                            placeholder="Поиск по имени или почте..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full bg-slate-900 border border-slate-800 focus:border-cyan-500 rounded-xl pl-10 pr-8 py-2 text-xs text-white outline-none transition"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                title="Очистить поиск"
+                                className="text-slate-400 hover:text-white absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                            >
+                                <X className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {statusMsg && (
@@ -198,141 +337,196 @@ export default function DashboardUsersPage() {
 
                 {activeTab === 'manage' ? (
                     <div className="bg-slate-900/80 border border-slate-800 p-6 rounded-2xl shadow-xl space-y-4">
-                        <div>
-                            <h1 className="text-xl font-bold text-white">Пользователи и редактор аккаунтов</h1>
-                            <p className="text-xs text-slate-400">
-                                Изменение имени, почты, пароля, роли и просмотр избранных/изученных созвездий
-                            </p>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h1 className="text-xl font-bold text-white">Пользователи и редактор аккаунтов</h1>
+                                <p className="text-xs text-slate-400">
+                                    Изменение имени, почты, пароля, роли и просмотр избранных/изученных созвездий
+                                </p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs text-slate-400 mr-1 inline-flex items-center gap-1">
+                                    <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
+                                    Сортировка:
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setUserSort('studied_desc')}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${userSort === 'studied_desc'
+                                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
+                                        }`}
+                                >
+                                    Больше изученного
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setUserSort('favorites_desc')}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${userSort === 'favorites_desc'
+                                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
+                                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
+                                        }`}
+                                >
+                                    Больше избранного
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setUserSort('alpha_asc')}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${userSort === 'alpha_asc'
+                                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
+                                        }`}
+                                >
+                                    А → Я
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setUserSort('alpha_desc')}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${userSort === 'alpha_desc'
+                                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
+                                        }`}
+                                >
+                                    Я → А
+                                </button>
+                            </div>
                         </div>
 
                         <div className="space-y-3">
-                            {usersList.map((u) => {
-                                const isEditing = editingUserId === Number(u.id);
-                                return (
-                                    <div
-                                        key={u.id}
-                                        className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3"
-                                    >
-                                        {isEditing ? (
-                                            <div className="space-y-3">
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                                                    <div>
-                                                        <label className="text-[11px] text-slate-400 block mb-1">Имя</label>
-                                                        <input
-                                                            type="text"
-                                                            value={editUsername}
-                                                            onChange={(e) => setEditUsername(e.target.value)}
-                                                            className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <label className="text-[11px] text-slate-400 block mb-1">Почта (Email)</label>
-                                                        <input
-                                                            type="email"
-                                                            value={editEmail}
-                                                            onChange={(e) => setEditEmail(e.target.value)}
-                                                            className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <label className="text-[11px] text-slate-400 block mb-1">Пароль</label>
-                                                        <input
-                                                            type="text"
-                                                            value={editPassword}
-                                                            onChange={(e) => setEditPassword(e.target.value)}
-                                                            className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <label className="text-[11px] text-slate-400 block mb-1">Роль</label>
-                                                        <select
-                                                            value={editRole}
-                                                            onChange={(e) => setEditRole(e.target.value === 'admin' ? 'admin' : 'user')}
-                                                            className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
-                                                        >
-                                                            <option value="user">user</option>
-                                                            <option value="admin">admin</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={cancelEditUser}
-                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:text-white cursor-pointer"
-                                                    >
-                                                        <X className="w-3.5 h-3.5" />
-                                                        <span>Отмена</span>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleSaveUser(Number(u.id))}
-                                                        className="flex items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer"
-                                                    >
-                                                        <Save className="w-3.5 h-3.5" />
-                                                        <span>Сохранить</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <>
-                                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                                    <div className="space-y-1">
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="font-bold text-sm text-white">{u.username}</span>
-                                                            <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-800">
-                                                                {u.role}
-                                                            </span>
+                            {sortedUsersList.length === 0 ? (
+                                <p className="text-xs text-slate-400 py-6 text-center">
+                                    Пользователи по запросу не найдены
+                                </p>
+                            ) : (
+                                sortedUsersList.map((u) => {
+                                    const isEditing = editingUserId === Number(u.id);
+                                    return (
+                                        <div
+                                            key={u.id}
+                                            className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3"
+                                        >
+                                            {isEditing ? (
+                                                <div className="space-y-3">
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                                        <div>
+                                                            <label className="text-[11px] text-slate-400 block mb-1">Имя</label>
+                                                            <input
+                                                                type="text"
+                                                                value={editUsername}
+                                                                onChange={(e) => setEditUsername(e.target.value)}
+                                                                className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                                                            />
                                                         </div>
-                                                        <p className="text-xs text-slate-300 font-mono">
-                                                            Почта: <span className="text-cyan-300">{u.email}</span> • Пароль:{' '}
-                                                            <span className="text-amber-300">{u.password || '—'}</span>
-                                                        </p>
-                                                        <p className="text-xs text-slate-400">
-                                                            Ранг: {u.rank} (Ур. {u.level}) • Очков: {u.score}
-                                                        </p>
+                                                        <div>
+                                                            <label className="text-[11px] text-slate-400 block mb-1">Почта (Email)</label>
+                                                            <input
+                                                                type="email"
+                                                                value={editEmail}
+                                                                onChange={(e) => setEditEmail(e.target.value)}
+                                                                className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[11px] text-slate-400 block mb-1">Пароль</label>
+                                                            <input
+                                                                type="text"
+                                                                value={editPassword}
+                                                                onChange={(e) => setEditPassword(e.target.value)}
+                                                                className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[11px] text-slate-400 block mb-1">Роль</label>
+                                                            <select
+                                                                value={editRole}
+                                                                onChange={(e) => setEditRole(e.target.value === 'admin' ? 'admin' : 'user')}
+                                                                className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                                                            >
+                                                                <option value="user">user</option>
+                                                                <option value="admin">admin</option>
+                                                            </select>
+                                                        </div>
                                                     </div>
 
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => startEditUser(u)}
-                                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 transition cursor-pointer"
-                                                    >
-                                                        <Pencil className="w-3.5 h-3.5" />
-                                                        <span>Редактировать</span>
-                                                    </button>
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={cancelEditUser}
+                                                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:text-white cursor-pointer"
+                                                        >
+                                                            <X className="w-3.5 h-3.5" />
+                                                            <span>Отмена</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSaveUser(Number(u.id))}
+                                                            className="flex items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer"
+                                                        >
+                                                            <Save className="w-3.5 h-3.5" />
+                                                            <span>Сохранить</span>
+                                                        </button>
+                                                    </div>
                                                 </div>
+                                            ) : (
+                                                <>
+                                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                                        <div className="space-y-1">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-bold text-sm text-white">{u.username}</span>
+                                                                <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-800">
+                                                                    {u.role}
+                                                                </span>
+                                                            </div>
+                                                            <p className="text-xs text-slate-300 font-mono">
+                                                                Почта: <span className="text-cyan-300">{u.email}</span> • Пароль:{' '}
+                                                                <span className="text-amber-300">{u.password || '—'}</span>
+                                                            </p>
+                                                            <p className="text-xs text-slate-400">
+                                                                Ранг: {u.rank} (Ур. {u.level}) • Очков: {u.score}
+                                                            </p>
+                                                        </div>
 
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-900">
-                                                    <div className="space-y-1">
-                                                        <span className="text-[11px] font-semibold text-rose-300 flex items-center gap-1">
-                                                            <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
-                                                            Избранное ({(u.favorites || []).length}):
-                                                        </span>
-                                                        {renderBadgeList(
-                                                            u.favorites,
-                                                            'Нет избранных',
-                                                            'bg-rose-950/60 text-rose-200 border-rose-800/70'
-                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => startEditUser(u)}
+                                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 transition cursor-pointer"
+                                                        >
+                                                            <Pencil className="w-3.5 h-3.5" />
+                                                            <span>Редактировать</span>
+                                                        </button>
                                                     </div>
-                                                    <div className="space-y-1">
-                                                        <span className="text-[11px] font-semibold text-emerald-300 flex items-center gap-1">
-                                                            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                                                            Изучено ({(u.studied || []).length}):
-                                                        </span>
-                                                        {renderBadgeList(
-                                                            u.studied,
-                                                            'Ничего не отмечено',
-                                                            'bg-emerald-950/60 text-emerald-200 border-emerald-800/70'
-                                                        )}
+
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-900">
+                                                        <div className="space-y-1">
+                                                            <span className="text-[11px] font-semibold text-rose-300 flex items-center gap-1">
+                                                                <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
+                                                                Избранное ({(u.favorites || []).length}):
+                                                            </span>
+                                                            {renderBadgeList(
+                                                                u.favorites,
+                                                                'Нет избранных',
+                                                                'bg-rose-950/60 text-rose-200 border-rose-800/70'
+                                                            )}
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <span className="text-[11px] font-semibold text-emerald-300 flex items-center gap-1">
+                                                                <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                                                                Изучено ({(u.studied || []).length}):
+                                                            </span>
+                                                            {renderBadgeList(
+                                                                u.studied,
+                                                                'Ничего не отмечено',
+                                                                'bg-emerald-950/60 text-emerald-200 border-emerald-800/70'
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
-                                );
-                            })}
+                                                </>
+                                            )}
+                                        </div>
+                                    );
+                                })
+                            )}
                         </div>
                     </div>
                 ) : (
@@ -348,13 +542,32 @@ export default function DashboardUsersPage() {
                                 </div>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={() => setFilterMode(filterMode === 'all' ? 'online' : 'all')}
-                                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-200 border border-slate-700 hover:bg-slate-800 transition cursor-pointer"
-                            >
-                                {filterMode === 'all' ? 'Все пользователи' : 'Только в сети'}
-                            </button>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setSurveillanceOrder(
+                                            surveillanceOrder === 'latest_first' ? 'earliest_first' : 'latest_first'
+                                        )
+                                    }
+                                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition cursor-pointer"
+                                >
+                                    <ArrowUpDown className="w-3.5 h-3.5" />
+                                    <span>
+                                        {surveillanceOrder === 'latest_first'
+                                            ? 'Заходили последними'
+                                            : 'Заходили первыми'}
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterMode(filterMode === 'all' ? 'online' : 'all')}
+                                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 text-slate-200 border border-slate-700 hover:bg-slate-800 transition cursor-pointer"
+                                >
+                                    {filterMode === 'all' ? 'Все пользователи' : 'Только в сети'}
+                                </button>
+                            </div>
                         </div>
 
                         {selectedUser && (
@@ -510,55 +723,67 @@ export default function DashboardUsersPage() {
 
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                             <div className="lg:col-span-2 space-y-2.5">
-                                {visibleSurveillanceUsers.map((u) => {
-                                    const isSelected = selectedUser?.id === u.id;
-                                    return (
-                                        <div
-                                            key={u.id}
-                                            onClick={() => setSelectedUser(u)}
-                                            className={`rounded-xl p-4 border transition cursor-pointer flex flex-wrap items-center justify-between gap-3 ${isSelected
-                                                ? 'bg-cyan-950/35 border-cyan-500/60'
-                                                : 'bg-slate-950/90 border-slate-800 hover:border-slate-700'
-                                                }`}
-                                        >
-                                            <div className="space-y-1">
-                                                <div className="flex items-center gap-2">
-                                                    <span
-                                                        className={`w-2.5 h-2.5 rounded-full ${u.is_online ? 'bg-emerald-400' : 'bg-slate-600'
-                                                            }`}
-                                                    />
-                                                    <span className="font-bold text-sm text-white">{u.username}</span>
-                                                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-800">
-                                                        {u.role}
-                                                    </span>
+                                {visibleSurveillanceUsers.length === 0 ? (
+                                    <p className="text-xs text-slate-400 py-6 text-center">
+                                        Пользователи по запросу не найдены
+                                    </p>
+                                ) : (
+                                    visibleSurveillanceUsers.map((u) => {
+                                        const isSelected = selectedUser?.id === u.id;
+                                        const latestTs = getLatestLoginTime(u);
+                                        return (
+                                            <div
+                                                key={u.id}
+                                                onClick={() => setSelectedUser(u)}
+                                                className={`rounded-xl p-4 border transition cursor-pointer flex flex-wrap items-center justify-between gap-3 ${isSelected
+                                                    ? 'bg-cyan-950/35 border-cyan-500/60'
+                                                    : 'bg-slate-950/90 border-slate-800 hover:border-slate-700'
+                                                    }`}
+                                            >
+                                                <div className="space-y-1">
+                                                    <div className="flex items-center gap-2">
+                                                        <span
+                                                            className={`w-2.5 h-2.5 rounded-full ${u.is_online ? 'bg-emerald-400' : 'bg-slate-600'
+                                                                }`}
+                                                        />
+                                                        <span className="font-bold text-sm text-white">{u.username}</span>
+                                                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-800">
+                                                            {u.role}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-slate-400">
+                                                        {u.is_online ? 'В сети' : 'Не в сети'} • Раздел:{' '}
+                                                        <span className="font-mono text-cyan-300">{u.current_page || '/'}</span>
+                                                    </p>
+                                                    <p className="text-xs text-slate-300">{u.last_action || 'Нет активности'}</p>
+                                                    {latestTs > 0 && (
+                                                        <p className="text-[11px] font-mono text-slate-500">
+                                                            Вход: {new Date(latestTs).toLocaleString('ru-RU')}
+                                                        </p>
+                                                    )}
                                                 </div>
-                                                <p className="text-xs text-slate-400">
-                                                    {u.is_online ? 'В сети' : 'Не в сети'} • Раздел:{' '}
-                                                    <span className="font-mono text-cyan-300">{u.current_page || '/'}</span>
-                                                </p>
-                                                <p className="text-xs text-slate-300">{u.last_action || 'Нет активности'}</p>
-                                            </div>
 
-                                            <div className="text-right text-xs">
-                                                <p className="font-bold text-amber-300">{u.rank}</p>
-                                                <p className="text-slate-400 font-mono">
-                                                    Ур. {u.level} • {u.score} очков
-                                                </p>
-                                                <p className="text-slate-500 text-[11px]">{u.stage}</p>
+                                                <div className="text-right text-xs">
+                                                    <p className="font-bold text-amber-300">{u.rank}</p>
+                                                    <p className="text-slate-400 font-mono">
+                                                        Ур. {u.level} • {u.score} очков
+                                                    </p>
+                                                    <p className="text-slate-500 text-[11px]">{u.stage}</p>
+                                                </div>
                                             </div>
-                                        </div>
-                                    );
-                                })}
+                                        );
+                                    })
+                                )}
                             </div>
 
                             <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-2.5 max-h-[520px] overflow-y-auto">
                                 <h2 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
                                     Лента активности
                                 </h2>
-                                {feed.length === 0 ? (
+                                {orderedFeed.length === 0 ? (
                                     <p className="text-xs text-slate-500">Событий пока нет</p>
                                 ) : (
-                                    feed.map((item, idx) => (
+                                    orderedFeed.map((item, idx) => (
                                         <div
                                             key={idx}
                                             className="bg-slate-900/80 border border-slate-800/80 rounded-lg p-3 text-xs space-y-1"
