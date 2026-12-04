@@ -1,4 +1,4 @@
-\'use client';
+'use client';
 import { useState, useEffect, useMemo } from 'react';
 import Navbar from '@/components/Navbar';
 import { Users, Eye, Pencil, Save, X, Heart, CheckCircle2, ArrowUpDown, Search } from 'lucide-react';

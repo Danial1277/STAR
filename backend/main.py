@@ -279,7 +279,8 @@ class StandaloneStarModel(BaseModel):
     dec: Optional[str] = ""
     season: Optional[str] = "Зима"
     description: Optional[str] = ""
-
+    x: Optional[float] = None
+    y: Optional[float] = None
 
 class QuizQuestion(BaseModel):
     quiz_id: Optional[str] = "quiz-1"
@@ -416,7 +417,7 @@ def add_standalone_star(star: StandaloneStarModel):
             existing_ids.append(int(s.get("id", 0)))
         except (ValueError, TypeError):
             pass
-    new_star = {"id": max(existing_ids, default=0) + 1, **star.dict()}
+    new_star = {"id": max(existing_ids, default=0) + 1, **star.model_dump()}
     stars.append(new_star)
     save_json(STARS_PATH, stars)
     return {"message": "Звезда добавлена без созвездия", "item": new_star}
@@ -427,13 +428,12 @@ def update_standalone_star(star_id: int, star: StandaloneStarModel):
     stars = load_json(STARS_PATH)
     for item in stars:
         if item.get("id") == star_id:
-            updated = star.dict()
+            updated = star.model_dump()
             updated["id"] = star_id
             item.update(updated)
             save_json(STARS_PATH, stars)
             return {"message": "Звезда обновлена", "item": item}
     raise HTTPException(status_code=404, detail="Звезда не найдена")
-
 
 @app.delete("/api/stars/{star_id}", dependencies=[Depends(require_admin)])
 def delete_standalone_star(star_id: int):
