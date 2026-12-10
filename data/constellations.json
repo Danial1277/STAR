@@ -175,29 +175,6 @@
     ]
   },
   {
-    "id": 6,
-    "name": "Астра",
-    "latin": "Аstra",
-    "description": "великая звезда озаряла само величие древнего короля артура",
-    "season": "Весна",
-    "stars": [
-      {
-        "name": "Звезда 1",
-        "x": -74,
-        "y": -63,
-        "size": 5,
-        "color": "#38bdf8",
-        "type": "Главная последовательность",
-        "distance": "150 св. лет"
-      }
-    ],
-    "startMonth": 1,
-    "startDay": 1,
-    "endMonth": 12,
-    "endDay": 31,
-    "lines": []
-  },
-  {
     "name": "Моргенштерн",
     "latin": "Morgenshtern",
     "description": "кадилак",

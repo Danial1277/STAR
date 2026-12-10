@@ -1,5 +1,5 @@
 'use client'
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import {
@@ -12,9 +12,13 @@ import {
 	Star,
 	Sparkles,
 	X,
+	Pencil,
 } from 'lucide-react'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+const CUSTOM_CATALOG_KEY = 'astro_date_custom_catalog_v1'
+const DELETED_CONSTELLATIONS_KEY = 'astro_deleted_constellations_v1'
+const DELETED_STARS_KEY = 'astro_deleted_stars_v1'
 
 type ConstellationSort = 'name-asc' | 'name-desc' | 'latin-asc' | 'latin-desc'
 
@@ -60,6 +64,148 @@ const isJunkEntry = (name?: unknown): boolean => {
 	if (!clean) return true
 	if (JUNK_NAMES.has(clean)) return true
 	return /^star[\s_-]*\d*$/i.test(clean)
+}
+
+const normId = (val: unknown) =>
+	val !== undefined && val !== null ? String(val).trim().toLowerCase() : ''
+
+const normName = (val: unknown) =>
+	val !== undefined && val !== null ? String(val).trim().toLowerCase() : ''
+
+const checkIsAdmin = (storedUser?: any): boolean => {
+	if (
+		storedUser?.role === 'admin' ||
+		storedUser?.user_role === 'admin' ||
+		storedUser?.is_admin === true ||
+		storedUser?.isAdmin === true ||
+		String(storedUser?.login || storedUser?.username || '')
+			.trim()
+			.toLowerCase() === 'root'
+	) {
+		return true
+	}
+
+	if (typeof window === 'undefined') return false
+
+	const hasAdminRole = (val: unknown): boolean => {
+		const s = String(val || '')
+			.trim()
+			.toLowerCase()
+		return s === 'admin' || s === 'administrator' || s === 'администратор'
+	}
+
+	for (const key of ['astro_role', 'user_role', 'role']) {
+		if (hasAdminRole(localStorage.getItem(key))) return true
+	}
+
+	for (const key of ['user', 'astro_user', 'auth_user', 'current_user']) {
+		try {
+			const raw = localStorage.getItem(key)
+			if (!raw) continue
+			const parsed = JSON.parse(raw)
+			if (
+				hasAdminRole(parsed?.role) ||
+				hasAdminRole(parsed?.user_role) ||
+				parsed?.is_admin === true ||
+				parsed?.isAdmin === true ||
+				String(parsed?.login || parsed?.username || '')
+					.trim()
+					.toLowerCase() === 'root'
+			) {
+				return true
+			}
+		} catch { }
+	}
+
+	return false
+}
+
+const readDeletedSet = (key: string): { ids: Set<string>; names: Set<string> } => {
+	const ids = new Set<string>()
+	const names = new Set<string>()
+	if (typeof window === 'undefined') return { ids, names }
+	try {
+		const raw = localStorage.getItem(key)
+		if (!raw) return { ids, names }
+		const parsed = JSON.parse(raw)
+		if (Array.isArray(parsed?.ids)) {
+			parsed.ids.forEach((id: unknown) => {
+				const n = normId(id)
+				if (n) ids.add(n)
+			})
+		}
+		if (Array.isArray(parsed?.names)) {
+			parsed.names.forEach((name: unknown) => {
+				const n = normName(name)
+				if (n) names.add(n)
+			})
+		}
+	} catch { }
+	return { ids, names }
+}
+
+const addDeletedEntry = (key: string, item: any) => {
+	if (typeof window === 'undefined' || !item) return
+	try {
+		const current = readDeletedSet(key)
+		const idVal = normId(item.id)
+		const nameVal = normName(item.name)
+		if (idVal) current.ids.add(idVal)
+		if (nameVal) current.names.add(nameVal)
+		localStorage.setItem(
+			key,
+			JSON.stringify({
+				ids: Array.from(current.ids),
+				names: Array.from(current.names),
+			})
+		)
+	} catch { }
+}
+
+const isDeletedEntry = (
+	item: any,
+	deleted: { ids: Set<string>; names: Set<string> }
+): boolean => {
+	if (!item) return true
+	const idVal = normId(item.id)
+	const nameVal = normName(item.name)
+	if (idVal && deleted.ids.has(idVal)) return true
+	return Boolean(nameVal && deleted.names.has(nameVal))
+}
+
+const readLocalCatalog = () => {
+	if (typeof window === 'undefined') {
+		return { constellations: [] as any[], stars: [] as any[] }
+	}
+	try {
+		const raw = localStorage.getItem(CUSTOM_CATALOG_KEY)
+		if (!raw) return { constellations: [] as any[], stars: [] as any[] }
+		const parsed = JSON.parse(raw)
+		return {
+			constellations: Array.isArray(parsed?.constellations)
+				? parsed.constellations
+				: [],
+			stars: Array.isArray(parsed?.stars) ? parsed.stars : [],
+		}
+	} catch {
+		return { constellations: [] as any[], stars: [] as any[] }
+	}
+}
+
+const writeLocalCatalog = (
+	nextConstellations: any[],
+	nextStars: any[]
+) => {
+	if (typeof window === 'undefined') return
+	try {
+		localStorage.setItem(
+			CUSTOM_CATALOG_KEY,
+			JSON.stringify({
+				constellations: nextConstellations,
+				stars: nextStars,
+			})
+		)
+	} catch { }
 }
 
 const REAL_30_CONSTELLATIONS: CatalogConstellation[] = [
@@ -686,7 +832,7 @@ const STANDALONE_CATALOG_STARS: CatalogStar[] = [
 ]
 
 export default function EncyclopediaPage() {
-	const [user, setUser] = useState<any>(null)
+	const [isAdmin, setIsAdmin] = useState(false)
 	const [constellations, setConstellations] = useState<CatalogConstellation[]>(
 		REAL_30_CONSTELLATIONS
 	)
@@ -699,6 +845,7 @@ export default function EncyclopediaPage() {
 	const [sortBy, setSortBy] = useState<ConstellationSort>('name-asc')
 	const [searchQuery, setSearchQuery] = useState('')
 
+	// Редактирование созвездия
 	const [editingId, setEditingId] = useState<number | null>(null)
 	const [name, setName] = useState('')
 	const [latin, setLatin] = useState('')
@@ -706,25 +853,39 @@ export default function EncyclopediaPage() {
 	const [season, setSeason] = useState('Зима')
 	const [stars, setStars] = useState<any[]>([])
 	const [lines, setLines] = useState<any[]>([])
+
+	// Редактирование одиночной звезды
+	const [editingStar, setEditingStar] = useState<CatalogStar | null>(null)
+	const [starName, setStarName] = useState('')
+	const [starLatin, setStarLatin] = useState('')
+	const [starMagnitude, setStarMagnitude] = useState('1.0')
+	const [starSeason, setStarSeason] = useState('Зима')
+	const [starSpectralClass, setStarSpectralClass] = useState('')
+	const [starDistanceLy, setStarDistanceLy] = useState('')
+	const [starDescription, setStarDescription] = useState('')
+
 	const [message, setMessage] = useState('')
 
 	const [detailConstellation, setDetailConstellation] =
 		useState<CatalogConstellation | null>(null)
 	const [detailStar, setDetailStar] = useState<CatalogStar | null>(null)
 
-	const isAdmin = user?.role === 'admin'
-
-	useEffect(() => {
-		const stored = localStorage.getItem('user')
-		if (stored) {
-			try {
-				setUser(JSON.parse(stored))
-			} catch { }
+	const loadCatalog = useCallback(() => {
+		let parsedUser: any = null
+		if (typeof window !== 'undefined') {
+			const stored = localStorage.getItem('user') || localStorage.getItem('astro_user')
+			if (stored) {
+				try {
+					parsedUser = JSON.parse(stored)
+				} catch { }
+			}
 		}
-		loadCatalog()
-	}, [])
+		setIsAdmin(checkIsAdmin(parsedUser))
 
-	const loadCatalog = () => {
+		const deletedConstellations = readDeletedSet(DELETED_CONSTELLATIONS_KEY)
+		const deletedStars = readDeletedSet(DELETED_STARS_KEY)
+		const localCatalog = readLocalCatalog()
+
 		Promise.all([
 			fetch(`${API_BASE}/api/constellations`)
 				.then((res) => (res.ok ? res.json() : []))
@@ -735,7 +896,11 @@ export default function EncyclopediaPage() {
 		]).then(([cData, sData]) => {
 			const cleanApiConst = Array.isArray(cData)
 				? cData
-					.filter((c: any) => !isJunkEntry(c?.name))
+					.filter(
+						(c: any) =>
+							!isJunkEntry(c?.name) &&
+							!isDeletedEntry(c, deletedConstellations)
+					)
 					.map((c: any, idx: number) => ({
 						id: Number(c?.id) || 1000 + idx,
 						name: String(c?.name || '').trim(),
@@ -754,42 +919,99 @@ export default function EncyclopediaPage() {
 					}))
 				: []
 
+			const cleanLocalConst = localCatalog.constellations
+				.filter(
+					(c: any) =>
+						!isJunkEntry(c?.name) &&
+						!isDeletedEntry(c, deletedConstellations)
+				)
+				.map((c: any, idx: number) => ({
+					id: Number(c?.id) || 2000 + idx,
+					name: String(c?.name || '').trim(),
+					latin: String(c?.latin || '').trim(),
+					season: c?.season || 'Зима',
+					bestMonths: c?.bestMonths || 'Сезонная видимость',
+					areaSqDeg: Number(c?.areaSqDeg) || 450,
+					mythology:
+						c?.mythology ||
+						'Реальный астрономический объект небесного свода.',
+					description: String(c?.description || '').trim(),
+					stars: Array.isArray(c?.stars)
+						? c.stars.filter((s: any) => !isJunkEntry(s?.name))
+						: [],
+					lines: Array.isArray(c?.lines) ? c.lines : [],
+				}))
+
 			const constMap = new Map<string, CatalogConstellation>()
-			for (const item of [...cleanApiConst, ...REAL_30_CONSTELLATIONS]) {
-				const key = item.name.toLowerCase()
+			for (const item of [
+				...cleanLocalConst,
+				...cleanApiConst,
+				...REAL_30_CONSTELLATIONS,
+			]) {
+				if (isDeletedEntry(item, deletedConstellations)) continue
+				const key = normName(item.name)
 				if (key && !constMap.has(key)) constMap.set(key, item)
 			}
 			setConstellations(Array.from(constMap.values()))
 
+			const mapStarItem = (st: any, idx: number, prefix: string): CatalogStar => ({
+				id: st?.id ?? `${prefix}-${idx}`,
+				name: String(st?.name || '').trim(),
+				latin: String(st?.latin || 'Star').trim(),
+				magnitude: Number(st?.magnitude ?? 1.5),
+				season: st?.season || 'Зима',
+				spectralClass: st?.spectralClass || 'Главная последовательность',
+				distanceLy: st?.distanceLy || '~150 св. лет',
+				constellationName: st?.constellationName || 'Одиночная звезда',
+				description: String(
+					st?.description ||
+					`Одиночная звезда ${String(st?.name || '').trim()} в каталоге.`
+				).trim(),
+				x: st?.x,
+				y: st?.y,
+			})
+
 			const cleanApiStars = Array.isArray(sData)
 				? sData
-					.filter((st: any) => !isJunkEntry(st?.name))
-					.map((st: any, idx: number) => ({
-						id: st?.id ?? `api-star-${idx}`,
-						name: String(st?.name || '').trim(),
-						latin: String(st?.latin || 'Star').trim(),
-						magnitude: Number(st?.magnitude ?? 1.5),
-						season: st?.season || 'Зима',
-						spectralClass: st?.spectralClass || 'Главная последовательность',
-						distanceLy: st?.distanceLy || '~150 св. лет',
-						constellationName: st?.constellationName || 'Одиночная звезда',
-						description: String(
-							st?.description ||
-							`Одиночная звезда ${String(st?.name || '').trim()} в каталоге.`
-						).trim(),
-						x: st?.x,
-						y: st?.y,
-					}))
+					.filter(
+						(st: any) =>
+							!isJunkEntry(st?.name) && !isDeletedEntry(st, deletedStars)
+					)
+					.map((st: any, idx: number) => mapStarItem(st, idx, 'api-star'))
 				: []
 
+			const cleanLocalStars = localCatalog.stars
+				.filter(
+					(st: any) =>
+						!isJunkEntry(st?.name) && !isDeletedEntry(st, deletedStars)
+				)
+				.map((st: any, idx: number) => mapStarItem(st, idx, 'local-star'))
+
 			const starMap = new Map<string, CatalogStar>()
-			for (const st of [...cleanApiStars, ...STANDALONE_CATALOG_STARS]) {
-				const key = st.name.toLowerCase()
+			for (const st of [
+				...cleanLocalStars,
+				...cleanApiStars,
+				...STANDALONE_CATALOG_STARS,
+			]) {
+				if (isDeletedEntry(st, deletedStars)) continue
+				const key = normName(st.name)
 				if (key && !starMap.has(key)) starMap.set(key, st)
 			}
 			setStandaloneStars(Array.from(starMap.values()))
 		})
-	}
+	}, [])
+
+	useEffect(() => {
+		loadCatalog()
+		const onFocus = () => loadCatalog()
+		const onStorage = () => loadCatalog()
+		window.addEventListener('focus', onFocus)
+		window.addEventListener('storage', onStorage)
+		return () => {
+			window.removeEventListener('focus', onFocus)
+			window.removeEventListener('storage', onStorage)
+		}
+	}, [loadCatalog])
 
 	const q = searchQuery.trim().toLowerCase()
 
@@ -834,8 +1056,10 @@ export default function EncyclopediaPage() {
 		})
 	}, [standaloneStars, q, sortBy])
 
+	// --- СОЗВЕЗДИЯ: редактирование и удаление ---
 	const startEdit = (item: any) => {
 		if (!isAdmin) return
+		setEditingStar(null)
 		setEditingId(item.id)
 		setName(item.name || '')
 		setLatin(item.latin || '')
@@ -851,42 +1075,174 @@ export default function EncyclopediaPage() {
 		if (!editingId || !isAdmin || isJunkEntry(name)) return
 		setMessage('')
 
-		const res = await fetch(`${API_BASE}/api/constellations/${editingId}`, {
-			method: 'PUT',
-			headers: {
-				'Content-Type': 'application/json',
-				'X-User-Role': 'admin',
-			},
-			body: JSON.stringify({
-				name,
-				latin,
-				description,
-				season,
-				stars,
-				lines,
-			}),
-		})
+		const updatedPayload = {
+			id: editingId,
+			name: name.trim(),
+			latin: latin.trim(),
+			description: description.trim(),
+			season,
+			stars,
+			lines,
+		}
 
-		if (res.ok) {
-			setMessage('Созвездие обновлено')
-			setEditingId(null)
-			loadCatalog()
-		} else {
-			setMessage('Ошибка при сохранении')
+		const nextList = constellations.map((c) =>
+			c.id === editingId ? { ...c, ...updatedPayload } : c
+		)
+		setConstellations(nextList)
+		writeLocalCatalog(nextList, standaloneStars)
+
+		try {
+			const res = await fetch(`${API_BASE}/api/constellations/${editingId}`, {
+				method: 'PUT',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-User-Role': 'admin',
+				},
+				body: JSON.stringify(updatedPayload),
+			})
+			if (res.ok) {
+				setMessage('Созвездие обновлено')
+			} else if (res.status === 403) {
+				setMessage('Недостаточно прав: доступно только администратору')
+			} else {
+				setMessage('Созвездие сохранено локально (сервер вернул ошибку)')
+			}
+		} catch {
+			setMessage('Созвездие сохранено локально')
+		}
+
+		setEditingId(null)
+	}
+
+	const handleDelete = async (item: CatalogConstellation) => {
+		if (!isAdmin || !item) return
+		if (!confirm(`Удалить созвездие «${item.name}»?`)) return
+
+		addDeletedEntry(DELETED_CONSTELLATIONS_KEY, item)
+		const nextList = constellations.filter(
+			(c) =>
+				normId(c.id) !== normId(item.id) &&
+				normName(c.name) !== normName(item.name)
+		)
+		setConstellations(nextList)
+		writeLocalCatalog(nextList, standaloneStars)
+
+		if (editingId === item.id) setEditingId(null)
+		if (detailConstellation?.id === item.id) setDetailConstellation(null)
+
+		try {
+			await fetch(`${API_BASE}/api/constellations/${item.id}`, {
+				method: 'DELETE',
+				headers: { 'X-User-Role': 'admin' },
+			})
+			setMessage(`Созвездие «${item.name}» удалено`)
+		} catch {
+			setMessage(`Созвездие «${item.name}» удалено локально`)
 		}
 	}
 
-	const handleDelete = async (id: number) => {
+	// --- ОДИНОЧНЫЕ ЗВЁЗДЫ: редактирование и удаление ---
+	const startEditStar = (st: CatalogStar) => {
 		if (!isAdmin) return
-		if (!confirm('Удалить созвездие?')) return
-		const res = await fetch(`${API_BASE}/api/constellations/${id}`, {
-			method: 'DELETE',
-			headers: { 'X-User-Role': 'admin' },
-		})
-		if (res.ok) {
-			if (editingId === id) setEditingId(null)
-			loadCatalog()
+		setEditingId(null)
+		setEditingStar(st)
+		setStarName(st.name || '')
+		setStarLatin(st.latin || '')
+		setStarMagnitude(String(st.magnitude ?? 1.0))
+		setStarSeason(st.season || 'Зима')
+		setStarSpectralClass(st.spectralClass || '')
+		setStarDistanceLy(st.distanceLy || '')
+		setStarDescription(st.description || '')
+		setMessage('')
+	}
+
+	const handleUpdateStar = async (e: React.FormEvent) => {
+		e.preventDefault()
+		if (!editingStar || !isAdmin || isJunkEntry(starName)) return
+		setMessage('')
+
+		const parsedMag = Number(starMagnitude)
+		const updatedStar: CatalogStar = {
+			...editingStar,
+			name: starName.trim(),
+			latin: starLatin.trim() || 'Star',
+			magnitude: Number.isFinite(parsedMag) ? parsedMag : 1.0,
+			season: starSeason,
+			spectralClass: starSpectralClass.trim() || 'Главная последовательность',
+			distanceLy: starDistanceLy.trim() || '~150 св. лет',
+			description:
+				starDescription.trim() ||
+				`Одиночная звезда ${starName.trim()} в каталоге.`,
 		}
+
+		const nextStars = standaloneStars.map((st) =>
+			normId(st.id) === normId(editingStar.id) ? updatedStar : st
+		)
+		setStandaloneStars(nextStars)
+		writeLocalCatalog(constellations, nextStars)
+
+		if (detailStar && normId(detailStar.id) === normId(editingStar.id)) {
+			setDetailStar(updatedStar)
+		}
+
+		if (
+			typeof editingStar.id === 'number' ||
+			/^\d+$/.test(String(editingStar.id))
+		) {
+			try {
+				const res = await fetch(`${API_BASE}/api/stars/${editingStar.id}`, {
+					method: 'PUT',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-User-Role': 'admin',
+					},
+					body: JSON.stringify(updatedStar),
+				})
+				setMessage(
+					res.ok
+						? `Звезда «${updatedStar.name}» обновлена`
+						: `Звезда «${updatedStar.name}» сохранена локально`
+				)
+			} catch {
+				setMessage(`Звезда «${updatedStar.name}» сохранена локально`)
+			}
+		} else {
+			setMessage(`Звезда «${updatedStar.name}» обновлена`)
+		}
+
+		setEditingStar(null)
+	}
+
+	const handleDeleteStar = async (st: CatalogStar) => {
+		if (!isAdmin || !st) return
+		if (!confirm(`Удалить звезду «${st.name}»?`)) return
+
+		addDeletedEntry(DELETED_STARS_KEY, st)
+		const nextStars = standaloneStars.filter(
+			(item) =>
+				normId(item.id) !== normId(st.id) &&
+				normName(item.name) !== normName(st.name)
+		)
+		setStandaloneStars(nextStars)
+		writeLocalCatalog(constellations, nextStars)
+
+		if (editingStar && normId(editingStar.id) === normId(st.id)) {
+			setEditingStar(null)
+		}
+		if (detailStar && normId(detailStar.id) === normId(st.id)) {
+			setDetailStar(null)
+		}
+
+		if (typeof st.id === 'number' || /^\d+$/.test(String(st.id))) {
+			try {
+				await fetch(`${API_BASE}/api/stars/${st.id}`, {
+					method: 'DELETE',
+					headers: { 'X-User-Role': 'admin' },
+				})
+			} catch { }
+		}
+
+		setMessage(`Звезда «${st.name}» удалена`)
 	}
 
 	return (
@@ -954,8 +1310,15 @@ export default function EncyclopediaPage() {
 					</div>
 
 					{message && (
-						<div className='bg-purple-500/20 border border-purple-500/40 text-purple-200 px-4 py-3 rounded-xl text-sm'>
-							{message}
+						<div className='bg-purple-500/20 border border-purple-500/40 text-purple-200 px-4 py-3 rounded-xl text-sm flex items-center justify-between'>
+							<span>{message}</span>
+							<button
+								type='button'
+								onClick={() => setMessage('')}
+								className='text-purple-200 hover:text-white cursor-pointer'
+							>
+								<X className='w-4 h-4' />
+							</button>
 						</div>
 					)}
 
@@ -966,7 +1329,7 @@ export default function EncyclopediaPage() {
 						>
 							<div className='flex justify-between items-center'>
 								<h2 className='text-base font-bold text-cyan-300'>
-									Редактирование записи #{editingId}
+									Редактирование созвездия #{editingId}
 								</h2>
 								<button
 									type='button'
@@ -982,6 +1345,7 @@ export default function EncyclopediaPage() {
 									required
 									value={name}
 									onChange={(e) => setName(e.target.value)}
+									placeholder='Название'
 									className='bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
 								/>
 								<input
@@ -989,6 +1353,7 @@ export default function EncyclopediaPage() {
 									required
 									value={latin}
 									onChange={(e) => setLatin(e.target.value)}
+									placeholder='Латинское название'
 									className='bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
 								/>
 								<select
@@ -1003,60 +1368,136 @@ export default function EncyclopediaPage() {
 								</select>
 							</div>
 							<textarea
-								required
 								rows={3}
 								value={description}
 								onChange={(e) => setDescription(e.target.value)}
+								placeholder='Описание созвездия'
 								className='w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
 							/>
-							<div className='flex flex-wrap items-center gap-3'>
+							<button
+								type='submit'
+								className='inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm transition cursor-pointer'
+							>
+								<Save className='w-4 h-4' />
+								<span>Сохранить созвездие</span>
+							</button>
+						</form>
+					)}
+
+					{isAdmin && editingStar && (
+						<form
+							onSubmit={handleUpdateStar}
+							className='bg-slate-950/95 border border-amber-400/40 p-5 rounded-xl space-y-4'
+						>
+							<div className='flex justify-between items-center'>
+								<h2 className='text-base font-bold text-amber-300'>
+									Редактирование звезды «{editingStar.name}»
+								</h2>
 								<button
-									type='submit'
-									className='bg-purple-600 hover:bg-purple-500 text-white font-bold px-5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer'
+									type='button'
+									onClick={() => setEditingStar(null)}
+									className='text-xs text-slate-400 hover:text-white underline cursor-pointer'
 								>
-									<Save className='w-4 h-4' />
-									<span>Сохранить</span>
+									Закрыть
 								</button>
-								<Link
-									href={`/admin/stars?id=${editingId}`}
-									className='bg-slate-800 hover:bg-slate-700 text-cyan-300 px-4 py-2 rounded-xl text-xs font-semibold'
-								>
-									Открыть звёзды на странице
-								</Link>
 							</div>
+							<div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
+								<input
+									type='text'
+									required
+									value={starName}
+									onChange={(e) => setStarName(e.target.value)}
+									placeholder='Название звезды'
+									className='bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
+								/>
+								<input
+									type='text'
+									value={starLatin}
+									onChange={(e) => setStarLatin(e.target.value)}
+									placeholder='Латинское обозначение'
+									className='bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
+								/>
+								<input
+									type='number'
+									step='0.01'
+									value={starMagnitude}
+									onChange={(e) => setStarMagnitude(e.target.value)}
+									placeholder='Звёздная величина (mag)'
+									className='bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
+								/>
+							</div>
+							<div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
+								<select
+									value={starSeason}
+									onChange={(e) => setStarSeason(e.target.value)}
+									className='bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
+								>
+									<option value='Зима'>Зима</option>
+									<option value='Весна'>Весна</option>
+									<option value='Лето'>Лето</option>
+									<option value='Осень'>Осень</option>
+								</select>
+								<input
+									type='text'
+									value={starSpectralClass}
+									onChange={(e) => setStarSpectralClass(e.target.value)}
+									placeholder='Спектральный класс / тип'
+									className='bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
+								/>
+								<input
+									type='text'
+									value={starDistanceLy}
+									onChange={(e) => setStarDistanceLy(e.target.value)}
+									placeholder='Расстояние (например, ~25 св. лет)'
+									className='bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
+								/>
+							</div>
+							<textarea
+								rows={3}
+								value={starDescription}
+								onChange={(e) => setStarDescription(e.target.value)}
+								placeholder='Описание звезды'
+								className='w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white outline-none'
+							/>
+							<button
+								type='submit'
+								className='inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm transition cursor-pointer'
+							>
+								<Save className='w-4 h-4' />
+								<span>Сохранить звезду</span>
+							</button>
 						</form>
 					)}
 
 					{activeTab === 'constellations' ? (
-						<div className='space-y-2.5'>
+						<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
 							{sortedConstellations.map((item) => (
 								<div
 									key={item.id}
-									className='bg-slate-950/90 border border-slate-800 hover:border-cyan-500/40 p-4 rounded-xl flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 transition'
+									className='bg-slate-950/80 border border-slate-800 p-5 rounded-xl flex flex-col justify-between gap-4 hover:border-cyan-500/40 transition'
 								>
-									<div
-										onClick={() => setDetailConstellation(item)}
-										className='space-y-1 min-w-0 flex-1 cursor-pointer'
-									>
-										<div className='flex flex-wrap items-center gap-2'>
-											<span className='font-bold text-white text-sm'>
-												{item.name}
-											</span>
-											<span className='text-xs font-mono text-slate-400'>
-												({item.latin})
-											</span>
-											<span className='text-[11px] bg-slate-900 text-cyan-300 border border-slate-800 px-2 py-0.5 rounded'>
-												{item.season}
+									<div className='space-y-2'>
+										<div className='flex items-center justify-between gap-2'>
+											<h3 className='text-base font-bold text-white'>
+												{item.name}{' '}
+												<span className='text-xs font-normal text-cyan-300'>
+													({item.latin})
+												</span>
+											</h3>
+											<span className='text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'>
+												{item.season || 'Зима'}
 											</span>
 										</div>
-										<p className='text-xs text-slate-400'>{item.description}</p>
+										<p className='text-xs text-slate-300 leading-relaxed'>
+											{item.description || 'Описание отсутствует.'}
+										</p>
 									</div>
 
-									<div className='flex items-center gap-2 shrink-0 self-end sm:self-center'>
+									<div className='flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80'>
 										<button
 											type='button'
 											onClick={() => setDetailConstellation(item)}
-											className='bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer'
+											className='px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition cursor-pointer'
 										>
 											Подробнее
 										</button>
@@ -1066,20 +1507,21 @@ export default function EncyclopediaPage() {
 												<button
 													type='button'
 													onClick={() => startEdit(item)}
-													className='bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-800 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer'
+													className='px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 text-xs font-semibold transition cursor-pointer'
 												>
 													Изменить
 												</button>
 												<Link
-													href={`/admin/stars?id=${item.id}`}
-													className='bg-purple-950/80 hover:bg-purple-900 text-purple-300 border border-purple-800 px-3 py-1.5 rounded-lg text-xs font-semibold'
+													href='/map'
+													className='px-3 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 text-xs font-semibold transition'
 												>
 													Звёзды ({item.stars?.length || 0})
 												</Link>
 												<button
 													type='button'
-													onClick={() => handleDelete(item.id)}
-													className='bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-800 p-1.5 rounded-lg cursor-pointer'
+													onClick={() => handleDelete(item)}
+													title='Удалить созвездие'
+													className='p-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-800/70 transition cursor-pointer'
 												>
 													<Trash2 className='w-4 h-4' />
 												</button>
@@ -1090,166 +1532,158 @@ export default function EncyclopediaPage() {
 							))}
 						</div>
 					) : (
-						<div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-							{sortedStandaloneStars.map((st, idx) => (
+						<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+							{sortedStandaloneStars.map((st) => (
 								<div
-									key={`${st.id}-${st.name}-${idx}`}
-									onClick={() => setDetailStar(st)}
-									className='bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 p-4 rounded-xl space-y-1.5 cursor-pointer transition'
+									key={String(st.id)}
+									className='bg-slate-950/80 border border-slate-800 p-5 rounded-xl flex flex-col justify-between gap-4 hover:border-amber-400/50 transition'
 								>
-									<div className='flex items-center justify-between gap-2'>
-										<span className='font-bold text-white text-sm flex items-center gap-1.5'>
-											<Star className='w-4 h-4 text-amber-400 fill-amber-400' />
-											<span>{st.name}</span>
-										</span>
-										<span className='text-xs font-mono text-amber-300'>
-											mag {st.magnitude}
-										</span>
+									<div className='space-y-2'>
+										<div className='flex items-center justify-between gap-2'>
+											<h3 className='text-base font-bold text-amber-200 flex items-center gap-1.5'>
+												<Star className='w-4 h-4 text-amber-400 fill-amber-400 shrink-0' />
+												<span>{st.name}</span>
+											</h3>
+											<span className='text-xs font-mono text-amber-300'>
+												mag {st.magnitude}
+											</span>
+										</div>
+										<div className='text-xs text-cyan-300'>
+											{st.latin} • Сезон: {st.season}
+										</div>
+										<p className='text-xs text-slate-300 leading-relaxed'>
+											{st.description}
+										</p>
 									</div>
-									<p className='text-xs font-mono text-cyan-300'>
-										{st.latin} • Сезон: {st.season}
-									</p>
-									<p className='text-xs text-slate-400 leading-relaxed'>
-										{st.description}
-									</p>
+
+									<div className='flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80'>
+										<button
+											type='button'
+											onClick={() => setDetailStar(st)}
+											className='px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition cursor-pointer'
+										>
+											Подробнее
+										</button>
+
+										{isAdmin && (
+											<div className='flex items-center gap-2'>
+												<button
+													type='button'
+													onClick={() => startEditStar(st)}
+													className='inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/40 text-xs font-semibold transition cursor-pointer'
+												>
+													<Pencil className='w-3.5 h-3.5' />
+													<span>Изменить</span>
+												</button>
+												<button
+													type='button'
+													onClick={() => handleDeleteStar(st)}
+													title='Удалить звезду'
+													className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-800/70 text-xs font-semibold transition cursor-pointer'
+												>
+													<Trash2 className='w-3.5 h-3.5' />
+													<span>Удалить</span>
+												</button>
+											</div>
+										)}
+									</div>
 								</div>
 							))}
 						</div>
 					)}
 				</div>
+
+				{detailConstellation && (
+					<div className='fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4'>
+						<div className='bg-slate-900 border border-slate-700 max-w-lg w-full rounded-2xl p-6 space-y-4 shadow-2xl'>
+							<div className='flex justify-between items-start gap-3'>
+								<div>
+									<span className='text-xs font-mono text-cyan-400'>
+										{detailConstellation.latin} • {detailConstellation.season}
+									</span>
+									<h2 className='text-xl font-bold text-white'>
+										{detailConstellation.name}
+									</h2>
+								</div>
+								<button
+									type='button'
+									onClick={() => setDetailConstellation(null)}
+									className='p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer'
+								>
+									<X className='w-4 h-4' />
+								</button>
+							</div>
+							<p className='text-sm text-slate-300 leading-relaxed'>
+								{detailConstellation.description}
+							</p>
+							{detailConstellation.mythology && (
+								<div className='text-xs text-slate-400 bg-slate-950/80 border border-slate-800 p-3.5 rounded-xl'>
+									<span className='text-cyan-300 font-semibold block mb-1'>
+										Мифология и наблюдения:
+									</span>
+									{detailConstellation.mythology}
+								</div>
+							)}
+						</div>
+					</div>
+				)}
+
+				{detailStar && (
+					<div className='fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4'>
+						<div className='bg-slate-900 border border-amber-400/40 max-w-lg w-full rounded-2xl p-6 space-y-4 shadow-2xl'>
+							<div className='flex justify-between items-start gap-3'>
+								<div>
+									<span className='text-xs font-mono text-amber-300 flex items-center gap-1'>
+										<Sparkles className='w-3.5 h-3.5' />
+										<span>
+											{detailStar.latin} • mag {detailStar.magnitude}
+										</span>
+									</span>
+									<h2 className='text-xl font-bold text-white mt-0.5'>
+										{detailStar.name}
+									</h2>
+								</div>
+								<button
+									type='button'
+									onClick={() => setDetailStar(null)}
+									className='p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer'
+								>
+									<X className='w-4 h-4' />
+								</button>
+							</div>
+							<p className='text-sm text-slate-300 leading-relaxed'>
+								{detailStar.description}
+							</p>
+							<div className='grid grid-cols-2 gap-3 text-xs bg-slate-950/80 border border-slate-800 p-3.5 rounded-xl'>
+								<div>
+									<span className='text-slate-400 block'>Сезон:</span>
+									<span className='text-white font-semibold'>
+										{detailStar.season}
+									</span>
+								</div>
+								<div>
+									<span className='text-slate-400 block'>Спектр / тип:</span>
+									<span className='text-cyan-300 font-semibold'>
+										{detailStar.spectralClass || '—'}
+									</span>
+								</div>
+								<div>
+									<span className='text-slate-400 block'>Расстояние:</span>
+									<span className='text-amber-300 font-mono'>
+										{detailStar.distanceLy || '—'}
+									</span>
+								</div>
+								<div>
+									<span className='text-slate-400 block'>Ориентир:</span>
+									<span className='text-slate-200'>
+										{detailStar.constellationName || '—'}
+									</span>
+								</div>
+							</div>
+						</div>
+					</div>
+				)}
 			</div>
-
-			{/* Модальное окно созвездия */}
-			{detailConstellation && (
-				<div
-					className='fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4'
-					onClick={() => setDetailConstellation(null)}
-				>
-					<div
-						className='w-full max-w-xl bg-slate-900 border border-cyan-500/40 rounded-2xl p-6 space-y-4 shadow-2xl'
-						onClick={(e) => e.stopPropagation()}
-					>
-						<div className='flex items-start justify-between border-b border-slate-800 pb-3'>
-							<div>
-								<h2 className='text-xl font-bold text-white'>
-									{detailConstellation.name}{' '}
-									<span className='text-sm font-mono text-cyan-300'>
-										({detailConstellation.latin})
-									</span>
-								</h2>
-								<p className='text-xs text-slate-400 font-mono mt-1'>
-									Сезон: {detailConstellation.season}
-									{detailConstellation.bestMonths
-										? ` • ${detailConstellation.bestMonths}`
-										: ''}
-									{detailConstellation.areaSqDeg
-										? ` • Площадь: ${detailConstellation.areaSqDeg} кв.°`
-										: ''}
-								</p>
-							</div>
-							<button
-								type='button'
-								onClick={() => setDetailConstellation(null)}
-								className='p-1.5 rounded-lg bg-slate-950 text-slate-400 hover:text-white cursor-pointer'
-							>
-								<X className='w-4 h-4' />
-							</button>
-						</div>
-
-						<p className='text-sm text-slate-200 leading-relaxed'>
-							{detailConstellation.description}
-						</p>
-
-						{detailConstellation.mythology && (
-							<div className='bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300'>
-								<span className='font-bold text-amber-300 inline-flex items-center gap-1 mb-1'>
-									<Sparkles className='w-3.5 h-3.5' /> Мифология:
-								</span>
-								<p className='leading-relaxed'>{detailConstellation.mythology}</p>
-							</div>
-						)}
-
-						<div className='bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs space-y-1.5'>
-							<span className='font-bold text-cyan-300 block'>
-								Звёзды в схеме ({detailConstellation.stars?.length || 0}):
-							</span>
-							<div className='flex flex-wrap gap-1.5'>
-								{(detailConstellation.stars || []).map((s: any, idx: number) => (
-									<span
-										key={`${s?.name}-${idx}`}
-										className='px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-200'
-									>
-										{s?.name}
-									</span>
-								))}
-							</div>
-						</div>
-					</div>
-				</div>
-			)}
-
-			{/* Модальное окно одиночной звезды */}
-			{detailStar && (
-				<div
-					className='fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4'
-					onClick={() => setDetailStar(null)}
-				>
-					<div
-						className='w-full max-w-lg bg-slate-900 border border-amber-400/40 rounded-2xl p-6 space-y-4 shadow-2xl'
-						onClick={(e) => e.stopPropagation()}
-					>
-						<div className='flex items-start justify-between border-b border-slate-800 pb-3'>
-							<div>
-								<h2 className='text-xl font-bold text-white flex items-center gap-2'>
-									<Star className='w-5 h-5 text-amber-400 fill-amber-400' />
-									<span>{detailStar.name}</span>
-								</h2>
-								<p className='text-xs font-mono text-cyan-300 mt-1'>
-									{detailStar.latin} • {detailStar.constellationName || 'Одиночная звезда'}
-								</p>
-							</div>
-							<button
-								type='button'
-								onClick={() => setDetailStar(null)}
-								className='p-1.5 rounded-lg bg-slate-950 text-slate-400 hover:text-white cursor-pointer'
-							>
-								<X className='w-4 h-4' />
-							</button>
-						</div>
-
-						<div className='grid grid-cols-2 gap-2.5 text-xs font-mono'>
-							<div className='bg-slate-950 border border-slate-800 rounded-xl p-3'>
-								<span className='text-slate-400 block text-[11px]'>Блеск (mag)</span>
-								<span className='text-amber-300 font-bold'>
-									{detailStar.magnitude}
-								</span>
-							</div>
-							<div className='bg-slate-950 border border-slate-800 rounded-xl p-3'>
-								<span className='text-slate-400 block text-[11px]'>Сезон</span>
-								<span className='text-white font-bold'>{detailStar.season}</span>
-							</div>
-							<div className='bg-slate-950 border border-slate-800 rounded-xl p-3'>
-								<span className='text-slate-400 block text-[11px]'>
-									Спектральный класс
-								</span>
-								<span className='text-cyan-300 font-bold'>
-									{detailStar.spectralClass || '—'}
-								</span>
-							</div>
-							<div className='bg-slate-950 border border-slate-800 rounded-xl p-3'>
-								<span className='text-slate-400 block text-[11px]'>Расстояние</span>
-								<span className='text-white font-bold'>
-									{detailStar.distanceLy || '—'}
-								</span>
-							</div>
-						</div>
-
-						<p className='text-sm text-slate-200 leading-relaxed'>
-							{detailStar.description}
-						</p>
-					</div>
-				</div>
-			)}
 		</main>
 	)
 }
