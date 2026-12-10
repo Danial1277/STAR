@@ -26,13 +26,19 @@
       4,
       1
     ],
-    "is_online": false,
-    "login_count": 23,
+    "is_online": true,
+    "login_count": 24,
     "logout_count": 21,
-    "last_seen": "2026-12-10T19:38:24.061030+00:00",
-    "current_page": "/map",
-    "last_action": "Выход из системы",
+    "last_seen": "2026-12-10T20:29:42.235535+00:00",
+    "current_page": "/auth/login",
+    "last_action": "Вход в систему",
     "activity_log": [
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T20:29:42.235535+00:00"
+      },
       {
         "action": "logout",
         "detail": "Выход из системы",
@@ -386,18 +392,29 @@
         "detail": "Изучено: 4, избранное: 5",
         "page": "/dashboard/progress",
         "at": "2026-12-03T06:35:54.571660+00:00"
-      },
-      {
-        "action": "login",
-        "detail": "Вход в систему",
-        "page": "/auth/login",
-        "at": "2026-12-03T06:35:39.584596+00:00"
       }
     ],
     "level": 11,
     "rank": "Магистр звёзд",
     "stage": "Этап 4: Практика и викторины",
     "sessions": [
+      {
+        "id": "sess-12-1796934582",
+        "started_at": "2026-12-10T20:29:42.235535+00:00",
+        "ended_at": null,
+        "status": "active",
+        "entry_page": "/auth/login",
+        "last_page": "/auth/login",
+        "last_activity": "2026-12-10T20:29:42.235535+00:00",
+        "events": [
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T20:29:42.235535+00:00"
+          }
+        ]
+      },
       {
         "id": "sess-11-1796931492",
         "started_at": "2026-12-10T19:38:12.291172+00:00",
@@ -1071,13 +1088,19 @@
     "score": 50,
     "favorites": [],
     "studied": [],
-    "is_online": true,
+    "is_online": false,
     "login_count": 31,
-    "logout_count": 30,
-    "last_seen": "2026-12-10T19:40:14.168358+00:00",
-    "current_page": "/auth/login",
-    "last_action": "Вход в систему",
+    "logout_count": 31,
+    "last_seen": "2026-12-10T20:29:30.208589+00:00",
+    "current_page": "/map",
+    "last_action": "Выход из системы",
     "activity_log": [
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/map",
+        "at": "2026-12-10T20:29:30.208589+00:00"
+      },
       {
         "action": "login",
         "detail": "Вход в систему",
@@ -1431,12 +1454,6 @@
         "detail": "Вход в систему",
         "page": "/auth/login",
         "at": "2026-12-02T16:22:07.259893+00:00"
-      },
-      {
-        "action": "logout",
-        "detail": "Выход из системы",
-        "page": "/dashboard/users",
-        "at": "2026-12-02T16:19:30.536713+00:00"
       }
     ],
     "level": 6,
@@ -1446,12 +1463,18 @@
       {
         "id": "sess-14-1796931614",
         "started_at": "2026-12-10T19:40:14.168358+00:00",
-        "ended_at": null,
-        "status": "active",
+        "ended_at": "2026-12-10T20:29:30.208589+00:00",
+        "status": "closed",
         "entry_page": "/auth/login",
-        "last_page": "/auth/login",
-        "last_activity": "2026-12-10T19:40:14.168358+00:00",
+        "last_page": "/map",
+        "last_activity": "2026-12-10T20:29:30.208589+00:00",
         "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/map",
+            "at": "2026-12-10T20:29:30.208589+00:00"
+          },
           {
             "action": "login",
             "detail": "Вход в систему",

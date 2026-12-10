@@ -274,11 +274,8 @@ export default function AdminStarsPage() {
 		setCLatin('');
 		setCSeason('Зима');
 		setCDesc('');
-		setCStars([
-			{ name: 'Звезда A', latin: 'Alpha', x: -50, y: -30, size: 6, color: '#38bdf8', type: 'Звезда', distance: '~120 св. лет' },
-			{ name: 'Звезда B', latin: 'Beta', x: 55, y: 35, size: 5.5, color: '#fde68a', type: 'Звезда', distance: '~180 св. лет' },
-		]);
-		setCLines([[0, 1]]);
+		setCStars([]);
+		setCLines([]);
 		setConnectFromIdx(null);
 	};
 
@@ -362,6 +359,49 @@ export default function AdminStarsPage() {
 		}
 	};
 
+	const addStandaloneStarToConstellation = (st: StandaloneStarRecord) => {
+		const alreadyIdx = cStars.findIndex(
+			(cs) => cs.name.trim().toLowerCase() === st.name.trim().toLowerCase()
+		);
+		if (alreadyIdx !== -1) {
+			setStatusMsg(`Звезда «${st.name}» уже добавлена в схему созвездия.`);
+			return;
+		}
+
+		const idx = cStars.length;
+		const angle = (idx * 1.15) % (Math.PI * 2);
+		const radius = 55 + (idx % 2) * 28;
+		const schemeStar: SchemeStar = {
+			name: st.name,
+			latin: st.latin,
+			x: typeof st.x === 'number' && st.x !== 0 ? st.x : Math.round(Math.cos(angle) * radius),
+			y: typeof st.y === 'number' && st.y !== 0 ? st.y : Math.round(Math.sin(angle) * radius),
+			size: 6,
+			color: '#fbbf24',
+			type: st.spectralClass,
+			distance: st.distanceLy,
+		};
+
+		const nextStars = [...cStars, schemeStar];
+		setCStars(nextStars);
+		if (nextStars.length > 1) {
+			setCLines((prev) => [...prev, [nextStars.length - 2, nextStars.length - 1]]);
+		}
+		setStatusMsg(`Звезда «${st.name}» добавлена в созвездие.`);
+	};
+
+	const toggleLineBetweenIndices = (a: number, b: number) => {
+		if (a === b) return;
+		const existingIdx = cLines.findIndex(
+			([x, y]) => (x === a && y === b) || (x === b && y === a)
+		);
+		if (existingIdx !== -1) {
+			setCLines((prev) => prev.filter((_, idx) => idx !== existingIdx));
+		} else {
+			setCLines((prev) => [...prev, [a, b]]);
+		}
+	};
+
 	// Отрисовка мини-схемы созвездия
 	useEffect(() => {
 		if (section !== 'constellations') return;
@@ -379,7 +419,6 @@ export default function AdminStarsPage() {
 		ctx.save();
 		ctx.translate(canvas.width / 2, canvas.height / 2);
 
-		// Сетка мини-схемы
 		ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
 		ctx.lineWidth = 1;
 		for (let x = -280; x <= 280; x += 40) {
@@ -395,7 +434,6 @@ export default function AdminStarsPage() {
 			ctx.stroke();
 		}
 
-		// Линии связей
 		ctx.strokeStyle = '#38bdf8';
 		ctx.lineWidth = 2.2;
 		cLines.forEach(([i, j]) => {
@@ -407,7 +445,6 @@ export default function AdminStarsPage() {
 			}
 		});
 
-		// Звёзды
 		cStars.forEach((st, idx) => {
 			const isSelectedToConnect = connectFromIdx === idx;
 			ctx.beginPath();
@@ -507,14 +544,7 @@ export default function AdminStarsPage() {
 			if (connectFromIdx === null) {
 				setConnectFromIdx(hitIdx);
 			} else if (connectFromIdx !== hitIdx) {
-				const exists = cLines.some(
-					([a, b]) =>
-						(a === connectFromIdx && b === hitIdx) ||
-						(a === hitIdx && b === connectFromIdx)
-				);
-				if (!exists) {
-					setCLines((prev) => [...prev, [connectFromIdx, hitIdx]]);
-				}
+				toggleLineBetweenIndices(connectFromIdx, hitIdx);
 				setConnectFromIdx(null);
 			}
 			return;
@@ -523,8 +553,7 @@ export default function AdminStarsPage() {
 		if (hitIdx !== -1) {
 			setDraggingStarIdx(hitIdx);
 		} else {
-			const label =
-				newStarLabel.trim() || `Звезда ${cStars.length + 1}`;
+			const label = newStarLabel.trim() || `Звезда ${cStars.length + 1}`;
 			const nextStars: SchemeStar[] = [
 				...cStars,
 				{
@@ -771,7 +800,6 @@ export default function AdminStarsPage() {
 					</div>
 				)}
 
-				{/* Отдельные вкладки разделов */}
 				<div className="flex flex-wrap gap-2.5 bg-slate-900/85 border border-slate-800 p-3 rounded-2xl">
 					<button
 						type="button"
@@ -908,6 +936,74 @@ export default function AdminStarsPage() {
 								className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white"
 							/>
 
+							{/* Сборка созвездия из одиночных звёзд каталога */}
+							<div className="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
+								<div className="flex flex-wrap items-center justify-between gap-2">
+									<span className="text-xs font-bold text-amber-300">
+										Одиночные звёзды для созвездия ({cStars.length} в схеме)
+									</span>
+									<span className="text-[11px] text-slate-400">
+										Клик по звезде добавит её и соединит с предыдущей
+									</span>
+								</div>
+
+								<div className="flex flex-wrap gap-2">
+									{stars.map((st) => {
+										const inScheme = cStars.some(
+											(cs) =>
+												cs.name.trim().toLowerCase() ===
+												st.name.trim().toLowerCase()
+										);
+										return (
+											<button
+												key={String(st.id)}
+												type="button"
+												onClick={() => addStandaloneStarToConstellation(st)}
+												className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${inScheme
+													? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
+													: 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-400'
+													}`}
+											>
+												★ {st.name} {inScheme ? '✓' : '+'}
+											</button>
+										);
+									})}
+								</div>
+
+								{cLines.length > 0 && (
+									<div className="pt-2 border-t border-slate-800/80 space-y-1.5">
+										<span className="text-[11px] font-semibold text-cyan-300 block">
+											Связи между звёздами созвездия:
+										</span>
+										<div className="flex flex-wrap gap-1.5">
+											{cLines.map(([a, b], lineIdx) => (
+												<span
+													key={`${a}-${b}-${lineIdx}`}
+													className="inline-flex items-center gap-1.5 bg-cyan-950/70 border border-cyan-500/30 text-cyan-200 px-2.5 py-1 rounded-lg text-xs"
+												>
+													<span>
+														{cStars[a]?.name || `#${a + 1}`} —{' '}
+														{cStars[b]?.name || `#${b + 1}`}
+													</span>
+													<button
+														type="button"
+														onClick={() =>
+															setCLines((prev) =>
+																prev.filter((_, idx) => idx !== lineIdx)
+															)
+														}
+														className="text-rose-300 hover:text-rose-100 cursor-pointer"
+														title="Удалить связь"
+													>
+														<Trash2 className="w-3 h-3" />
+													</button>
+												</span>
+											))}
+										</div>
+									</div>
+								)}
+							</div>
+
 							{/* Мини-схема созвездия */}
 							<div className="space-y-2.5">
 								<div className="flex flex-wrap items-center justify-between gap-2">
@@ -955,12 +1051,10 @@ export default function AdminStarsPage() {
 										<button
 											type="button"
 											onClick={() => {
+												const nextLen = cStars.length - 1;
 												setCStars((prev) => prev.slice(0, -1));
 												setCLines((prev) =>
-													prev.filter(
-														([a, b]) =>
-															a < cStars.length - 1 && b < cStars.length - 1
-													)
+													prev.filter(([a, b]) => a < nextLen && b < nextLen)
 												);
 											}}
 											className="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-200 border border-rose-800/60 cursor-pointer"
@@ -975,7 +1069,7 @@ export default function AdminStarsPage() {
 										type="text"
 										value={newStarLabel}
 										onChange={(e) => setNewStarLabel(e.target.value)}
-										placeholder="Имя следующей звезды (необязательно)"
+										placeholder="Имя следующей звезды при клике по схеме (необязательно)"
 										className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-white flex-1 min-w-[200px]"
 									/>
 								</div>
@@ -1061,7 +1155,7 @@ export default function AdminStarsPage() {
 						>
 							<h2 className="text-lg font-bold text-white">
 								{isCreatingStar
-									? 'Создание новой звезды'
+									? 'Создание одиночной звезды'
 									: `Редактирование звезды: ${sName}`}
 							</h2>
 
@@ -1078,7 +1172,31 @@ export default function AdminStarsPage() {
 									type="text"
 									value={sLatin}
 									onChange={(e) => setSLatin(e.target.value)}
-									placeholder="Латинское название"
+									placeholder="Латинское обозначение"
+									className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
+								/>
+								<input
+									type="text"
+									value={sMag}
+									onChange={(e) => setSMag(e.target.value)}
+									placeholder="Звёздная величина (mag)"
+									className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
+								/>
+							</div>
+
+							<div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+								<input
+									type="text"
+									value={sSpec}
+									onChange={(e) => setSSpec(e.target.value)}
+									placeholder="Спектральный класс"
+									className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
+								/>
+								<input
+									type="text"
+									value={sDist}
+									onChange={(e) => setSDist(e.target.value)}
+									placeholder="Расстояние"
 									className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
 								/>
 								<select
@@ -1093,30 +1211,6 @@ export default function AdminStarsPage() {
 								</select>
 							</div>
 
-							<div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-								<input
-									type="text"
-									value={sMag}
-									onChange={(e) => setSMag(e.target.value)}
-									placeholder="mag"
-									className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
-								/>
-								<input
-									type="text"
-									value={sSpec}
-									onChange={(e) => setSSpec(e.target.value)}
-									placeholder="Спектральный класс"
-									className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
-								/>
-								<input
-									type="text"
-									value={sDist}
-									onChange={(e) => setSDist(e.target.value)}
-									placeholder="Дистанция"
-									className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
-								/>
-							</div>
-
 							<textarea
 								rows={2}
 								value={sDesc}
@@ -1125,24 +1219,16 @@ export default function AdminStarsPage() {
 								className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white"
 							/>
 
-							{/* Мини-схема положения звезды */}
-							<div className="space-y-2">
-								<span className="text-xs font-bold text-amber-300 block">
-									Позиция на мини-схеме (кликните для выбора координат)
-								</span>
-								<div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
-									<canvas
-										ref={starCanvasRef}
-										onClick={(e) => {
-											const canvas = starCanvasRef.current;
-											if (!canvas) return;
-											const rect = canvas.getBoundingClientRect();
-											setSX(Math.round(e.clientX - rect.left - canvas.width / 2));
-											setSY(Math.round(e.clientY - rect.top - canvas.height / 2));
-										}}
-										className="w-full h-[240px] block cursor-crosshair"
-									/>
-								</div>
+							<div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+								<canvas
+									ref={starCanvasRef}
+									onClick={(e) => {
+										const rect = e.currentTarget.getBoundingClientRect();
+										setSX(Math.round(e.clientX - rect.left - e.currentTarget.width / 2));
+										setSY(Math.round(e.clientY - rect.top - e.currentTarget.height / 2));
+									}}
+									className="w-full h-[240px] block cursor-crosshair"
+								/>
 							</div>
 
 							<button
@@ -1158,95 +1244,66 @@ export default function AdminStarsPage() {
 
 				{/* ВКЛАДКА 3: ПО ДАТЕ */}
 				{section === 'dates' && (
-					<div className="bg-slate-900/85 border border-slate-800 rounded-2xl p-6 space-y-5">
-						<h1 className="text-lg font-bold text-white">
-							Наблюдения по дате ({slots.length})
-						</h1>
-
-						<div className="space-y-2">
-							{slots.map((slot) => (
-								<div
-									key={slot.id}
-									className="flex items-center justify-between gap-3 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs"
-								>
-									<div>
-										<p className="font-bold text-sm text-white">
-											{slot.date} • {slot.title}
-										</p>
-										<p className="text-slate-400">
-											Сезон: {slot.season} • {slot.visibilityWindow}
-										</p>
-									</div>
-									<button
-										type="button"
-										onClick={() => handleDeleteDateSlot(slot.id)}
-										className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-800/60 cursor-pointer"
-									>
-										<Trash2 className="w-3.5 h-3.5" />
-										<span>Удалить</span>
-									</button>
-								</div>
-							))}
-						</div>
-
+					<div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 						<form
 							onSubmit={handleAddDateSlot}
-							className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3 text-xs"
+							className="lg:col-span-5 bg-slate-900/85 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs"
 						>
-							<h2 className="text-sm font-bold text-cyan-300">
-								Добавить дату наблюдения
+							<h2 className="text-lg font-bold text-white">
+								Добавить слот наблюдения
 							</h2>
-							<div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+
+							<div className="grid grid-cols-2 gap-3">
 								<input
 									type="date"
 									required
 									value={newDateStr}
 									onChange={(e) => setNewDateStr(e.target.value)}
-									className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"
-								/>
-								<input
-									type="text"
-									value={newDateTitle}
-									onChange={(e) => setNewDateTitle(e.target.value)}
-									placeholder="Название события"
-									className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"
+									className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white"
 								/>
 								<select
 									value={newDateSeason}
 									onChange={(e) => setNewDateSeason(e.target.value)}
-									className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"
+									className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white"
 								>
 									<option value="Зима">Зима</option>
 									<option value="Весна">Весна</option>
 									<option value="Лето">Лето</option>
 									<option value="Осень">Осень</option>
 								</select>
-								<input
-									type="text"
-									value={newDateWindow}
-									onChange={(e) => setNewDateWindow(e.target.value)}
-									placeholder="Окно видимости"
-									className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"
-								/>
 							</div>
+
+							<input
+								type="text"
+								value={newDateTitle}
+								onChange={(e) => setNewDateTitle(e.target.value)}
+								placeholder="Название события / наблюдения"
+								className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
+							/>
+
+							<input
+								type="text"
+								value={newDateWindow}
+								onChange={(e) => setNewDateWindow(e.target.value)}
+								placeholder="Время видимости (например, 21:00 — 02:00)"
+								className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
+							/>
 
 							<textarea
 								rows={2}
 								value={newDateNotes}
 								onChange={(e) => setNewDateNotes(e.target.value)}
-								placeholder="Заметки по наблюдению..."
-								className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"
+								placeholder="Заметки..."
+								className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
 							/>
 
 							<div className="space-y-1.5">
-								<span className="text-cyan-300 font-semibold block">
+								<span className="text-slate-300 font-semibold block">
 									Созвездия:
 								</span>
 								<div className="flex flex-wrap gap-1.5">
 									{constellations.map((c) => {
-										const active = newDateConstIds.some(
-											(id) => String(id) === String(c.id)
-										);
+										const active = newDateConstIds.includes(c.id);
 										return (
 											<button
 												key={c.id}
@@ -1254,13 +1311,13 @@ export default function AdminStarsPage() {
 												onClick={() =>
 													setNewDateConstIds((prev) =>
 														active
-															? prev.filter((id) => String(id) !== String(c.id))
+															? prev.filter((x) => x !== c.id)
 															: [...prev, c.id]
 													)
 												}
 												className={`px-2.5 py-1 rounded-lg border cursor-pointer ${active
 													? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
-													: 'bg-slate-900 text-slate-300 border-slate-800'
+													: 'bg-slate-950 text-slate-300 border-slate-800'
 													}`}
 											>
 												{c.name}
@@ -1271,29 +1328,29 @@ export default function AdminStarsPage() {
 							</div>
 
 							<div className="space-y-1.5">
-								<span className="text-amber-300 font-semibold block">
+								<span className="text-slate-300 font-semibold block">
 									Звёзды:
 								</span>
 								<div className="flex flex-wrap gap-1.5">
-									{stars.map((s) => {
-										const active = newDateStarNames.includes(s.name);
+									{stars.map((st) => {
+										const active = newDateStarNames.includes(st.name);
 										return (
 											<button
-												key={s.id}
+												key={st.id}
 												type="button"
 												onClick={() =>
 													setNewDateStarNames((prev) =>
 														active
-															? prev.filter((n) => n !== s.name)
-															: [...prev, s.name]
+															? prev.filter((x) => x !== st.name)
+															: [...prev, st.name]
 													)
 												}
 												className={`px-2.5 py-1 rounded-lg border cursor-pointer ${active
 													? 'bg-amber-400 text-slate-950 border-amber-300 font-bold'
-													: 'bg-slate-900 text-slate-300 border-slate-800'
+													: 'bg-slate-950 text-slate-300 border-slate-800'
 													}`}
 											>
-												{s.name}
+												{st.name}
 											</button>
 										);
 									})}
@@ -1302,12 +1359,50 @@ export default function AdminStarsPage() {
 
 							<button
 								type="submit"
-								className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold cursor-pointer"
+								className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold cursor-pointer"
 							>
 								<Plus className="w-4 h-4" />
 								<span>Добавить дату</span>
 							</button>
 						</form>
+
+						<div className="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-3">
+							<h2 className="text-lg font-bold text-white">
+								Запланированные даты ({slots.length})
+							</h2>
+
+							<div className="space-y-2.5">
+								{slots.map((sl) => (
+									<div
+										key={sl.id}
+										className="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-start justify-between gap-3 text-xs"
+									>
+										<div className="space-y-1">
+											<p className="font-bold text-sm text-white">
+												{sl.date} • {sl.title}
+											</p>
+											<p className="text-slate-400">
+												{sl.season} • {sl.visibilityWindow}
+											</p>
+											{sl.starNames?.length > 0 && (
+												<p className="text-amber-300">
+													Звёзды: {sl.starNames.join(', ')}
+												</p>
+											)}
+											{sl.notes && <p className="text-slate-300">{sl.notes}</p>}
+										</div>
+										<button
+											type="button"
+											onClick={() => handleDeleteDateSlot(sl.id)}
+											title="Удалить слот"
+											className="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-200 cursor-pointer"
+										>
+											<Trash2 className="w-4 h-4" />
+										</button>
+									</div>
+								))}
+							</div>
+						</div>
 					</div>
 				)}
 			</div>
