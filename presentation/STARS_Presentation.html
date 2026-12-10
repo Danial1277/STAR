@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STARS «Созвездия» — Презентация проекта (7 слайдов · 4 спикера)</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+  :root {
+    --bg-void: #030712;
+    --bg-deep: #060C1B;
+    --surface: rgba(11, 18, 34, 0.90);
+    --surface-solid: #0B1222;
+    --surface-elev: #0F1930;
+    --border-soft: rgba(56, 189, 248, 0.15);
+    --border-strong: rgba(56, 189, 248, 0.30);
+    --cyan: #22D3EE;
+    --cyan-deep: #0891B2;
+    --sky: #38BDF8;
+    --indigo: #6366F1;
+    --amber: #FBBF24;
+    --violet: #A855F7;
+    --ink: #F8FAFC;
+    --ink-body: #CBD5E1;
+    --ink-muted: #94A3B8;
+    --ink-subtle: #64748B;
+    --grad-text: linear-gradient(92deg, #F8FAFC 0%, #BAE6FD 46%, #22D3EE 100%);
+    --grad-brand: linear-gradient(90deg, #22D3EE 0%, #60A5FA 58%, #818CF8 100%);
+    --grad-hero: linear-gradient(135deg, #0891B2 0%, #0E69A8 54%, #2B45B8 100%);
+    --grad-amber: linear-gradient(90deg, #22D3EE 0%, #7DD3FC 55%, #FBBF24 100%);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    font-family: 'Manrope', 'Segoe UI Variable', 'Segoe UI', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: var(--ink);
+  }
+
+  /* ===== Interactive Viewer Shell ===== */
+  body.viewer-mode {
+    background: radial-gradient(circle at 25% 20%, #0F1D3A 0%, #040814 60%, #02040A 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .stage-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 24px 12px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .slide-scaler {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    transform-origin: center center;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.16);
+    background: var(--bg-void);
+  }
+
+  /* ===== Headless Render Mode (exact 1280x720 bleed) ===== */
+  body.render-mode {
+    background: var(--bg-void);
+    overflow: hidden;
+    width: 1280px;
+    height: 720px;
+  }
+  body.render-mode .stage-wrap {
+    padding: 0;
+    width: 1280px;
+    height: 720px;
+    display: block;
+  }
+  body.render-mode .slide-scaler {
+    border-radius: 0;
+    box-shadow: none;
+    transform: none !important;
+  }
+  body.render-mode .viewer-bar,
+  body.render-mode .notes-drawer {
+    display: none !important;
+  }
+
+  /* ===== Individual Slide Canvas ===== */
+  .slide {
+    position: absolute;
+    inset: 0;
+    width: 1280px;
+    height: 720px;
+    background:
+      radial-gradient(ellipse 68% 52% at 50% -6%, rgba(14, 116, 144, 0.22) 0%, rgba(15, 23, 42, 0.08) 54%, transparent 100%),
+      radial-gradient(ellipse 46% 42% at 88% 92%, rgba(49, 46, 129, 0.18) 0%, transparent 100%),
+      linear-gradient(180deg, #040916 0%, #030712 100%);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 26px 50px 32px;
+  }
+  .slide.active {
+    display: flex;
+  }
+
+  /* Precision celestial astrolabe & subtle starfield SVG backdrop */
+  .bg-cosmos {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .slide > *:not(.bg-cosmos) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== Observatory Top Chrome ===== */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-spark {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(34, 211, 238, 0.10);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .brand-name {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: var(--grad-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .brand-coord {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ink-subtle);
+    padding-left: 10px;
+    border-left: 1px solid rgba(148, 163, 184, 0.18);
+  }
+
+  .slide-meta-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .speaker-chip {
+    font-family: 'Manrope', sans-serif;
+    background: rgba(14, 116, 144, 0.18);
+    color: #67E8F9;
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* ===== Gradient Typography ===== */
+  .grad-heading {
+    background: var(--grad-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .slide-title-center {
+    text-align: center;
+    font-size: 36px;
+    margin-bottom: 18px;
+    flex-shrink: 0;
+  }
+
+  .slide-subtitle-center {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    margin-top: -12px;
+    margin-bottom: 18px;
+    flex-shrink: 0;
+  }
+
+  /* ===== Observatory Bento Cards ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.05);
+    border-radius: 18px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .card.hero {
+    background: var(--grad-hero);
+    border-color: rgba(125, 211, 252, 0.34);
+    box-shadow: 0 14px 36px rgba(6, 148, 178, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+  }
+
+  .card-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(34, 211, 238, 0.13);
+    border: 1px solid rgba(34, 211, 238, 0.30);
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card.hero .card-badge {
+    background: rgba(255, 255, 255, 0.20);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #FFFFFF;
+  }
+
+  .card-title {
+    font-size: 18.5px;
+    font-weight: 800;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    color: #F8FAFC;
+    padding-right: 36px;
+  }
+  .card.hero .card-title {
+    color: #FFFFFF;
+  }
+
+  .card-body {
+    font-size: 13.2px;
+    font-weight: 500;
+    line-height: 1.44;
+    color: var(--ink-body);
+  }
+  .card.hero .card-body {
+    color: rgba(248, 250, 252, 0.93);
+  }
+
+  /* ===== Crisp Browser Frame for Live Site Screenshots ===== */
+  .browser-frame {
+    background: #070D1B;
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(15, 23, 42, 0.8);
+    display: flex;
+    flex-direction: column;
+  }
+  .browser-chrome {
+    height: 24px;
+    background: #0C1528;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+    padding: 0 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .browser-dots {
+    display: flex;
+    gap: 5px;
+  }
+  .browser-dots i {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    display: block;
+    background: rgba(148, 163, 184, 0.32);
+  }
+  .browser-dots i:first-child { background: rgba(56, 189, 248, 0.55); }
+  .browser-dots i:nth-child(2) { background: rgba(251, 191, 36, 0.50); }
+  .browser-url {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: #7DD3FC;
+    letter-spacing: 0.01em;
+  }
+  .browser-tag {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .browser-img {
+    width: 100%;
+    display: block;
+    background: #030712;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  /* ===== Mono Pills & Tags ===== */
+  .mono-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: #7DD3FC;
+    background: rgba(14, 116, 144, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+  .kicker-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(14, 116, 144, 0.16);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    font-size: 11px;
+    font-weight: 700;
+    color: #67E8F9;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    width: fit-content;
+  }
+  .kicker-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+
+  /* =========================================================
+     SLIDE 0: TITLE SLIDE (Split Editorial + Layered Screenshots)
+     ========================================================= */
+  .s0-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 0.94fr 1.06fr;
+    gap: 24px;
+    min-height: 0;
+  }
+  .s0-left {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 22px;
+    padding: 30px 32px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .s0-title {
+    font-size: 56px;
+    line-height: 1.03;
+    letter-spacing: -0.04em;
+    margin-top: 16px;
+    margin-bottom: 12px;
+  }
+  .s0-subtitle {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink-body);
+    line-height: 1.48;
+  }
+  .s0-stack-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 18px;
+  }
+  .s0-footer {
+    border-top: 1px solid rgba(56, 189, 248, 0.14);
+    padding-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .s0-team-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-subtle);
+    margin-bottom: 4px;
+  }
+  .s0-team-names {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .s0-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 0;
+  }
+  .s0-showcase {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  .s0-shot-back {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 78%;
+    z-index: 1;
+    opacity: 0.94;
+  }
+  .s0-shot-front {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 82%;
+    z-index: 2;
+    border-color: rgba(34, 211, 238, 0.42);
+  }
+  .s0-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .s0-metric {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .s0-metric-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--cyan);
+    line-height: 1;
+  }
+  .s0-metric:nth-child(3) .s0-metric-num {
+    color: var(--amber);
+  }
+  .s0-metric-txt {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-body);
+    line-height: 1.25;
+  }
+
+  /* =========================================================
+     SLIDE 1: PROBLEM + LIVE SOLUTION PREVIEWS
+     ========================================================= */
+  .s1-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.24fr 0.76fr;
+    gap: 18px;
+    min-height: 0;
+  }
+  .s1-left {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+  .s1-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 14px;
+    min-height: 0;
+  }
+  .s1-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 9px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    width: fit-content;
+    background: rgba(34, 211, 238, 0.12);
+    color: #67E8F9;
+  }
+  .card.hero .s1-tag {
+    background: rgba(255, 255, 255, 0.20);
+    color: #FFFFFF;
+  }
+  .s1-bottom-bar {
+    background: linear-gradient(90deg, rgba(8, 145, 178, 0.18) 0%, rgba(43, 69, 184, 0.16) 100%);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .s1-bar-badge {
+    background: var(--grad-hero);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .s1-bar-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #E2E8F0;
+    line-height: 1.35;
+  }
+  .s1-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 0;
+  }
+  .s1-shot-card {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+  }
+  .s1-shot-card .browser-frame {
+    flex: 1;
+    min-height: 0;
+  }
+  .s1-shot-card .browser-img {
+    height: 100%;
+  }
+  .s1-shot-cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-body);
+    padding: 0 4px;
+  }
+  .s1-shot-cap span:last-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--cyan);
+  }
+
+  /* =========================================================
+     SLIDE 2: ANALOGS (4 Observatory Pillars + Celestial Ribbon)
+     ========================================================= */
+  .s2-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    min-height: 0;
+  }
+  .s2-card {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.05);
+    border-radius: 20px;
+    padding: 20px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .s2-card.hero {
+    background: var(--grad-hero);
+    border-color: rgba(125, 211, 252, 0.36);
+    box-shadow: 0 18px 42px rgba(6, 148, 178, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+  }
+  .s2-head {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 116px;
+  }
+  .s2-role {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cyan);
+  }
+  .s2-card.hero .s2-role {
+    color: #FDE68A;
+  }
+  .s2-name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #F8FAFC;
+    line-height: 1.18;
+  }
+  .s2-desc {
+    font-size: 12.8px;
+    font-weight: 500;
+    line-height: 1.42;
+    color: var(--ink-muted);
+    margin-top: 3px;
+  }
+  .s2-card.hero .s2-desc {
+    color: rgba(248, 250, 252, 0.92);
+  }
+  .s2-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(56, 189, 248, 0.14);
+  }
+  .s2-card.hero .s2-checks {
+    border-top-color: rgba(255, 255, 255, 0.22);
+  }
+  .s2-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.2px;
+    font-weight: 600;
+    color: #E2E8F0;
+  }
+  .s2-card.hero .s2-row {
+    color: #FFFFFF;
+  }
+  .s2-row.no {
+    color: #64748B;
+    font-weight: 500;
+  }
+  .s2-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .s2-dot.yes {
+    background: rgba(34, 211, 238, 0.16);
+    color: var(--cyan);
+  }
+  .s2-card.hero .s2-dot.yes {
+    background: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+  }
+  .s2-dot.no {
+    background: rgba(148, 163, 184, 0.10);
+    color: #64748B;
+  }
+
+  .s2-ribbon-win {
+    height: 84px;
+    border-radius: 42px;
+    background-image: url('assets/celestial_ribbons_wide.jpg');
+    background-size: 400% auto;
+    background-repeat: no-repeat;
+    border: 1px solid rgba(125, 211, 252, 0.26);
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55);
+    flex-shrink: 0;
+  }
+  .s2-win-1 { background-position: 0% 50%; }
+  .s2-win-2 { background-position: 33.3% 50%; }
+  .s2-win-3 { background-position: 66.6% 50%; }
+  .s2-win-4 { background-position: 100% 50%; }
+
+  /* =========================================================
+     SLIDE 3: IMPLEMENTED MODULES + 3 LIVE PRODUCT SCREENSHOTS
+     ========================================================= */
+  .s3-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+  .s3-gallery {
+    display: grid;
+    grid-template-columns: 1.08fr 1fr 1fr;
+    gap: 14px;
+    height: 238px;
+    flex-shrink: 0;
+  }
+  .s3-gallery .browser-frame {
+    height: 100%;
+  }
+  .s3-gallery .browser-img {
+    height: calc(100% - 24px);
+    object-fit: contain;
+    object-position: center center;
+  }
+  .s3-modules {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 12px;
+    min-height: 0;
+  }
+  .s3-mod {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 15px;
+    padding: 13px 16px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .s3-mod.hero {
+    background: var(--grad-hero);
+    border-color: rgba(125, 211, 252, 0.36);
+  }
+  .s3-mod-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .s3-mod-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #F8FAFC;
+    letter-spacing: -0.01em;
+  }
+  .s3-mod-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .s3-mod.hero .s3-mod-num {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.34);
+    color: #FFFFFF;
+  }
+  .s3-mod-desc {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.38;
+    color: var(--ink-body);
+    margin-top: 4px;
+  }
+  .s3-mod.hero .s3-mod-desc {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  /* =========================================================
+     SLIDE 4: ARCHITECTURE & CODE + LIVE SURVEILLANCE SCREEN
+     ========================================================= */
+  .s4-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 0.96fr 1.04fr;
+    gap: 20px;
+    min-height: 0;
+  }
+  .s4-left {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 22px;
+    padding: 24px 26px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .s4-heading {
+    font-size: 30px;
+    line-height: 1.12;
+    margin-bottom: 16px;
+  }
+  .s4-tiers {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .s4-tier {
+    background: rgba(15, 25, 48, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 13px;
+    padding: 11px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .s4-tier-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .s4-tier-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #F8FAFC;
+  }
+  .s4-tier-desc {
+    font-size: 11.8px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+  .s4-tier-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.8px;
+    font-weight: 600;
+    color: var(--cyan);
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.24);
+    padding: 4px 9px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  .s4-arrow {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #38BDF8;
+    opacity: 0.78;
+    line-height: 1;
+    margin: -2px 0;
+  }
+  .s4-kpi-block {
+    padding-top: 14px;
+    border-top: 1px solid rgba(56, 189, 248, 0.14);
+    display: flex;
+    align-items: baseline;
+    gap: 24px;
+  }
+  .s4-big-num {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .s4-big-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    line-height: 1.28;
+    margin-top: 3px;
+  }
+
+  .s4-right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+  .s4-screen-box {
+    height: 356px;
+    flex-shrink: 0;
+  }
+  .s4-screen-box .browser-frame {
+    height: 100%;
+  }
+  .s4-screen-box .browser-img {
+    height: calc(100% - 24px);
+    object-fit: cover;
+    object-position: top center;
+  }
+  .s4-pills {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .s4-pill {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 13px;
+    padding: 12px 15px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+  }
+  .s4-pill-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.30);
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .s4-pill:nth-child(2) .s4-pill-ico {
+    background: rgba(251, 191, 36, 0.14);
+    border-color: rgba(251, 191, 36, 0.32);
+    color: var(--amber);
+  }
+  .s4-pill-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #F8FAFC;
+    line-height: 1.2;
+  }
+  .s4-pill-sub {
+    font-size: 11.8px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    line-height: 1.3;
+    margin-top: 2px;
+  }
+
+  /* =========================================================
+     SLIDE 5: WHAT WE DIDN'T FINISH (Observatory Audit)
+     ========================================================= */
+  .s5-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 0.46fr 1fr;
+    gap: 18px;
+    min-height: 0;
+  }
+  .s5-audit {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 22px;
+    padding: 26px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .s5-pct {
+    font-size: 62px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin: 14px 0 8px;
+    background: var(--grad-amber);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .s5-bar-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    overflow: hidden;
+    margin: 14px 0 16px;
+  }
+  .s5-bar-fill {
+    width: 75%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #06B6D4 0%, #38BDF8 60%, #FBBF24 100%);
+  }
+  .s5-note-box {
+    background: rgba(15, 25, 48, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.20);
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 12.8px;
+    font-weight: 600;
+    color: #E2E8F0;
+    line-height: 1.46;
+  }
+  .s5-gaps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 14px;
+    min-height: 0;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+    width: fit-content;
+    margin-top: 10px;
+    background: rgba(34, 211, 238, 0.12);
+    color: #67E8F9;
+    border: 1px solid rgba(34, 211, 238, 0.25);
+  }
+  .status-pill.warn {
+    background: rgba(251, 191, 36, 0.13);
+    color: #FDE68A;
+    border-color: rgba(251, 191, 36, 0.34);
+  }
+
+  /* =========================================================
+     SLIDE 6: FUTURE ROADMAP (4 Orbital Stages + Closing Bar)
+     ========================================================= */
+  .s6-rail {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 14px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .s6-rail::before {
+    content: "";
+    position: absolute;
+    left: 24px;
+    right: 225px;
+    top: 50%;
+    height: 2.5px;
+    background: linear-gradient(90deg, #06B6D4 0%, #38BDF8 55%, #FBBF24 100%);
+    transform: translateY(-50%);
+    z-index: 0;
+    border-radius: 99px;
+    opacity: 0.8;
+  }
+  .s6-step-pill {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #0B1222;
+    border: 1px solid rgba(56, 189, 248, 0.30);
+    border-radius: 999px;
+    padding: 5px 14px 5px 6px;
+    width: fit-content;
+    font-size: 12px;
+    font-weight: 800;
+    color: #BAE6FD;
+  }
+  .s6-step-pill.first {
+    background: var(--grad-hero);
+    border-color: rgba(125, 211, 252, 0.45);
+    color: #FFFFFF;
+  }
+  .s6-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(34, 211, 238, 0.18);
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .s6-step-pill.first .s6-step-num {
+    background: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+  }
+
+  .s6-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    min-height: 0;
+  }
+  .s6-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .s6-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.42;
+    color: var(--ink-body);
+  }
+  .card.hero .s6-list li {
+    color: rgba(255, 255, 255, 0.94);
+  }
+  .s6-bullet {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--cyan);
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+  .card.hero .s6-bullet {
+    background: var(--amber);
+  }
+  .s6-eta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cyan);
+    padding-top: 12px;
+    border-top: 1px solid rgba(56, 189, 248, 0.14);
+  }
+  .card.hero .s6-eta {
+    color: #FDE68A;
+    border-top-color: rgba(255, 255, 255, 0.22);
+  }
+  .s6-closing {
+    margin-top: 14px;
+    border-radius: 15px;
+    padding: 13px 22px;
+    background: linear-gradient(90deg, rgba(11, 18, 34, 0.95) 0%, rgba(15, 29, 58, 0.92) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .s6-closing-main {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #F1F5F9;
+  }
+  .s6-closing-cta {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #030712;
+    background: linear-gradient(90deg, #22D3EE 0%, #38BDF8 100%);
+    padding: 8px 16px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  /* ===== Viewer Control Bar & Speaker Notes Drawer ===== */
+  .viewer-bar {
+    height: 54px;
+    background: rgba(6, 12, 27, 0.92);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(56, 189, 248, 0.18);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #F8FAFC;
+    flex-shrink: 0;
+  }
+  .viewer-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .viewer-dots {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+  }
+  .viewer-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 99px;
+    background: rgba(148, 163, 184, 0.30);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .viewer-dot.active {
+    width: 26px;
+    background: var(--cyan);
+  }
+  .viewer-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .v-btn {
+    font-family: inherit;
+    background: rgba(15, 23, 42, 0.9);
+    color: #E2E8F0;
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .v-btn:hover {
+    background: rgba(34, 211, 238, 0.14);
+  }
+  .v-btn.accent {
+    background: var(--cyan);
+    color: #030712;
+    border-color: var(--cyan);
+  }
+  .notes-drawer {
+    display: none;
+    background: #060D1C;
+    color: #E2E8F0;
+    border-top: 2px solid var(--cyan);
+    padding: 14px 28px;
+    max-height: 26vh;
+    overflow-y: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+    flex-shrink: 0;
+  }
+  .notes-drawer.open {
+    display: block;
+  }
+  .notes-speaker-tag {
+    color: var(--cyan);
+    font-weight: 800;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 5px;
+  }
+</style>
+</head>
+<body class="viewer-mode">
+
+<div class="stage-wrap">
+  <div class="slide-scaler" id="scaler">
+
+    <!-- =========================================================
+         SLIDE 0: ТИТУЛЬНЫЙ СЛАЙД
+         ========================================================= -->
+    <section class="slide active" id="slide-0" data-speaker="Спикер 1 · Вступление (0:00 – 0:40)">
+      <svg class="bg-cosmos" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        <!-- Precision astrolabe arcs -->
+        <g fill="none" stroke="rgba(56,189,248,0.08)" stroke-width="1">
+          <circle cx="960" cy="360" r="310"/>
+          <circle cx="960" cy="360" r="440" stroke-dasharray="4 6"/>
+          <circle cx="960" cy="360" r="570"/>
+          <line x1="0" y1="620" x2="1280" y2="620" stroke="rgba(56,189,248,0.05)"/>
+        </g>
+        <!-- Subtle Cassiopeia wireframe top-right -->
+        <g stroke="rgba(125,211,252,0.18)" stroke-width="1" fill="none">
+          <polyline points="540,92 588,118 625,84 676,108 712,72"/>
+        </g>
+        <g fill="#BAE6FD" opacity="0.55">
+          <circle cx="540" cy="92" r="2.2"/><circle cx="588" cy="118" r="2.5"/><circle cx="625" cy="84" r="2"/>
+          <circle cx="676" cy="108" r="2.3"/><circle cx="712" cy="72" r="2"/>
+          <circle cx="94" cy="150" r="1.2"/><circle cx="240" cy="672" r="1.4"/><circle cx="480" cy="645" r="1.1"/>
+          <circle cx="1180" cy="112" r="1.5"/><circle cx="1225" cy="590" r="1.3"/>
+        </g>
+        <circle cx="1120" cy="86" r="2.2" fill="#FBBF24" opacity="0.7"/>
+      </svg>
+
+      <div class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-spark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#22D3EE"/>
+            </svg>
+          </div>
+          <span class="brand-name">Созвездия</span>
+          <span class="brand-coord">STARS ATLAS · RA 05h 55m</span>
+        </div>
+        <div class="slide-meta-right">
+          <span class="speaker-chip">Защита проекта · 2026</span>
+          <span>ТИТУЛЬНЫЙ СЛАЙД</span>
+        </div>
+      </div>
+
+      <div class="s0-grid">
+        <div class="s0-left">
+          <div>
+            <div class="kicker-pill">
+              <span class="kicker-dot"></span>
+              <span>Fullstack веб-платформа</span>
+            </div>
+            <h1 class="grad-heading s0-title">Созвездия<br>STARS Atlas</h1>
+            <p class="s0-subtitle">
+              Интерактивный атлас звёздного неба с живой 2D-картой созвездий, энциклопедией,
+              поиском по дате, викториной из 4 этапов и визуальным SVG-конструктором.
+            </p>
+            <div class="s0-stack-row">
+              <span class="mono-pill">Next.js 14</span>
+              <span class="mono-pill">React · TypeScript</span>
+              <span class="mono-pill">FastAPI 6.3</span>
+              <span class="mono-pill">Canvas 2D &amp; SVG</span>
+              <span class="mono-pill">Tailwind CSS</span>
+            </div>
+          </div>
+
+          <div class="s0-footer">
+            <div>
+              <div class="s0-team-label">Команда разработки</div>
+              <div class="s0-team-names">Даниал Н. · Даниал Т. · Наргиз · Сатыбалды</div>
+            </div>
+            <div style="text-align:right">
+              <div class="s0-team-label">Преподаватель</div>
+              <div class="s0-team-names">Дурбенов Р.М.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="s0-right">
+          <div class="s0-showcase">
+            <div class="browser-frame s0-shot-back">
+              <div class="browser-chrome">
+                <div class="browser-dots"><i></i><i></i><i></i></div>
+                <span class="browser-url">localhost:3000/</span>
+                <span class="browser-tag">Главная</span>
+              </div>
+              <img src="assets/screens/screen_home.jpg" alt="Главная страница Созвездия" class="browser-img" style="height:262px;">
+            </div>
+
+            <div class="browser-frame s0-shot-front">
+              <div class="browser-chrome">
+                <div class="browser-dots"><i></i><i></i><i></i></div>
+                <span class="browser-url">localhost:3000/map</span>
+                <span class="browser-tag">✦ Всё небо</span>
+              </div>
+              <img src="assets/screens/screen_map.jpg" alt="Интерактивная карта созвездий" class="browser-img" style="height:290px;">
+            </div>
+          </div>
+
+          <div class="s0-metrics">
+            <div class="s0-metric">
+              <div class="s0-metric-num">13</div>
+              <div class="s0-metric-txt">интерактивных<br>страниц UI</div>
+            </div>
+            <div class="s0-metric">
+              <div class="s0-metric-num">25+</div>
+              <div class="s0-metric-txt">REST API<br>на FastAPI</div>
+            </div>
+            <div class="s0-metric">
+              <div class="s0-metric-num">3</div>
+              <div class="s0-metric-txt">роли: гость,<br>юзер и админ</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 1: КАКУЮ ПРОБЛЕМУ РЕШАЛИ
+         ========================================================= -->
+    <section class="slide" id="slide-1" data-speaker="Спикер 1 · Проблема (0:40 – 1:55)">
+      <svg class="bg-cosmos" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        <g fill="none" stroke="rgba(56,189,248,0.075)" stroke-width="1">
+          <circle cx="140" cy="640" r="280"/>
+          <circle cx="140" cy="640" r="410" stroke-dasharray="3 7"/>
+          <path d="M0,180 Q640,80 1280,180" stroke="rgba(56,189,248,0.06)"/>
+        </g>
+        <g fill="#BAE6FD" opacity="0.45">
+          <circle cx="88" cy="110" r="1.4"/><circle cx="310" cy="96" r="1.2"/><circle cx="960" cy="84" r="1.3"/>
+          <circle cx="1190" cy="128" r="1.5"/><circle cx="1220" cy="648" r="1.2"/>
+        </g>
+        <circle cx="210" cy="86" r="2" fill="#FBBF24" opacity="0.55"/>
+      </svg>
+
+      <div class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-spark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#22D3EE"/>
+            </svg>
+          </div>
+          <span class="brand-name">Созвездия</span>
+          <span class="brand-coord">ПРОБЛЕМАТИКА</span>
+        </div>
+        <div class="slide-meta-right">
+          <span class="speaker-chip">Спикер 1</span>
+          <span>01 / 06</span>
+        </div>
+      </div>
+
+      <h2 class="grad-heading slide-title-center">Какую проблему мы решали</h2>
+
+      <div class="s1-layout">
+        <div class="s1-left">
+          <div class="s1-grid">
+            <div class="card hero">
+              <div class="card-badge">1</div>
+              <div>
+                <span class="s1-tag">Главная боль</span>
+                <h3 class="card-title">Фрагментация изучения неба</h3>
+              </div>
+              <p class="card-body">
+                Новичкам приходится прыгать между сложными планетариями, скучными статьями
+                и разрозненными тестами — нет единой среды, где теория связана с практикой.
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-badge">2</div>
+              <div>
+                <span class="s1-tag">Барьер входа</span>
+                <h3 class="card-title">Перегруженные симуляторы</h3>
+              </div>
+              <p class="card-body">
+                Профессиональные планетарии рассчитаны на телескопы: обилие координатных сеток
+                и терминов отпугивает тех, кто просто хочет узнать базовые созвездия.
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-badge">3</div>
+              <div>
+                <span class="s1-tag">Вовлечённость</span>
+                <h3 class="card-title">Статичные учебники и сайты</h3>
+              </div>
+              <p class="card-body">
+                Обычные статьи дают лишь неподвижные картинки — звёзды нельзя приблизить и
+                исследовать, а отсутствие квизов и рангов не мотивирует возвращаться.
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-badge">4</div>
+              <div>
+                <span class="s1-tag">Учебная CMS</span>
+                <h3 class="card-title">Нет конструктора для авторов</h3>
+              </div>
+              <p class="card-body">
+                Преподавателям не хватает лёгкого веб-редактора, чтобы рисовать схемы созвездий,
+                составлять викторины и видеть живой прогресс учеников.
+              </p>
+            </div>
+          </div>
+
+          <div class="s1-bottom-bar">
+            <span class="s1-bar-badge">Решение STARS</span>
+            <p class="s1-bar-text">
+              Один браузерный атлас объединяет живую 2D-карту, энциклопедию, подбор по дате, 4-этапный квиз с рангами и SVG-конструктор.
+            </p>
+          </div>
+        </div>
+
+        <div class="s1-right">
+          <div class="s1-shot-card">
+            <div class="browser-frame">
+              <div class="browser-chrome">
+                <div class="browser-dots"><i></i><i></i><i></i></div>
+                <span class="browser-url">localhost:3000/</span>
+                <span class="browser-tag">Старт</span>
+              </div>
+              <img src="assets/screens/screen_home.jpg" alt="Главная страница" class="browser-img">
+            </div>
+            <div class="s1-shot-cap">
+              <span>Понятный вход без перегрузки терминологией</span>
+              <span>/home</span>
+            </div>
+          </div>
+
+          <div class="s1-shot-card">
+            <div class="browser-frame">
+              <div class="browser-chrome">
+                <div class="browser-dots"><i></i><i></i><i></i></div>
+                <span class="browser-url">localhost:3000/date-finder</span>
+                <span class="browser-tag">✦ Орион</span>
+              </div>
+              <img src="assets/screens/screen_date.jpg" alt="Поиск созвездия по дате" class="browser-img">
+            </div>
+            <div class="s1-shot-cap">
+              <span>Мгновенный подбор созвездия по дате рождения</span>
+              <span>/date-finder</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 2: КАКИЕ ЕСТЬ АНАЛОГИ (4 Pillars + Celestial Ribbon)
+         ========================================================= -->
+    <section class="slide" id="slide-2" data-speaker="Спикер 1 · Аналоги (1:55 – 3:05)">
+      <svg class="bg-cosmos" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        <g fill="none" stroke="rgba(56,189,248,0.065)" stroke-width="1">
+          <path d="M-40,390 C260,300 540,470 840,360 C1040,285 1170,350 1320,310"/>
+          <path d="M-40,420 C260,330 540,500 840,390 C1040,315 1170,380 1320,340" stroke-dasharray="4 6"/>
+          <path d="M-40,450 C260,360 540,530 840,420 C1040,345 1170,410 1320,370"/>
+        </g>
+        <g fill="#BAE6FD" opacity="0.45">
+          <circle cx="112" cy="96" r="1.4"/><circle cx="420" cy="76" r="1.1"/><circle cx="1095" cy="92" r="1.4"/>
+          <circle cx="1220" cy="210" r="1.2"/>
+        </g>
+        <circle cx="1160" cy="82" r="2" fill="#FBBF24" opacity="0.6"/>
+      </svg>
+
+      <div class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-spark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#22D3EE"/>
+            </svg>
+          </div>
+          <span class="brand-name">Созвездия</span>
+          <span class="brand-coord">АНАЛИЗ РЫНКА</span>
+        </div>
+        <div class="slide-meta-right">
+          <span class="speaker-chip">Спикер 1</span>
+          <span>02 / 06</span>
+        </div>
+      </div>
+
+      <h2 class="grad-heading slide-title-center">Какие есть аналоги и в чём отличие STARS</h2>
+      <p class="slide-subtitle-center">
+        Сравнение с ключевыми продуктами для изучения звёздного неба по доступности, обучению и управляемости
+      </p>
+
+      <div class="s2-grid">
+        <div class="s2-card hero">
+          <div class="s2-head">
+            <span class="s2-role">✦ Наш проект · Web MVP</span>
+            <h3 class="s2-name">STARS «Созвездия»</h3>
+            <p class="s2-desc">Бесплатный образовательный веб-атлас с геймификацией и админ-конструктором схем.</p>
+          </div>
+          <div class="s2-checks">
+            <div class="s2-row"><span class="s2-dot yes">✓</span>Веб без установки и подписок</div>
+            <div class="s2-row"><span class="s2-dot yes">✓</span>Интерактивная 2D-карта неба</div>
+            <div class="s2-row"><span class="s2-dot yes">✓</span>Викторина (4 этапа), ранги, дневник</div>
+            <div class="s2-row"><span class="s2-dot yes">✓</span>SVG-редактор и live-мониторинг</div>
+          </div>
+          <div class="s2-ribbon-win s2-win-1"></div>
+        </div>
+
+        <div class="s2-card">
+          <div class="s2-head">
+            <span class="s2-role">Научный планетарий</span>
+            <h3 class="s2-name">Stellarium Web / Pro</h3>
+            <p class="s2-desc">Эталонная астрономическая точность, миллионы звёзд и управление телескопами.</p>
+          </div>
+          <div class="s2-checks">
+            <div class="s2-row"><span class="s2-dot yes">✓</span>Мощная 3D-симуляция неба</div>
+            <div class="s2-row"><span class="s2-dot yes">✓</span>Бесплатная веб-версия</div>
+            <div class="s2-row no"><span class="s2-dot no">—</span>Нет квизов, рангов и дневника</div>
+            <div class="s2-row no"><span class="s2-dot no">—</span>Сложный интерфейс, нет CMS</div>
+          </div>
+          <div class="s2-ribbon-win s2-win-2"></div>
+        </div>
+
+        <div class="s2-card">
+          <div class="s2-head">
+            <span class="s2-role">Мобильный AR-гид</span>
+            <h3 class="s2-name">Star Walk 2 / SkyView</h3>
+            <p class="s2-desc">Красивая 3D-графика и наведение камеры смартфона на реальное небо.</p>
+          </div>
+          <div class="s2-checks">
+            <div class="s2-row"><span class="s2-dot yes">✓</span>Наглядный AR на смартфоне</div>
+            <div class="s2-row no"><span class="s2-dot no">—</span>Платные пакеты (paywall)</div>
+            <div class="s2-row no"><span class="s2-dot no">—</span>Нет полноценной веб-версии</div>
+            <div class="s2-row no"><span class="s2-dot no">—</span>Закрытый каталог, нет редактора</div>
+          </div>
+          <div class="s2-ribbon-win s2-win-3"></div>
+        </div>
+
+        <div class="s2-card">
+          <div class="s2-head">
+            <span class="s2-role">Справочники и сайты</span>
+            <h3 class="s2-name">Википедия и учебники</h3>
+            <p class="s2-desc">Полные текстовые статьи по мифологии и астрономии на русском языке.</p>
+          </div>
+          <div class="s2-checks">
+            <div class="s2-row"><span class="s2-dot yes">✓</span>Бесплатный открытый доступ</div>
+            <div class="s2-row no"><span class="s2-dot no">—</span>Только статичные картинки</div>
+            <div class="s2-row no"><span class="s2-dot no">—</span>Нет карты, квиза и прогресса</div>
+            <div class="s2-row no"><span class="s2-dot no">—</span>Нет личного кабинета</div>
+          </div>
+          <div class="s2-ribbon-win s2-win-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 3: ЧТО РЕАЛИЗОВАНО (3 Live Screenshots + 6 Modules)
+         ========================================================= -->
+    <section class="slide" id="slide-3" data-speaker="Спикер 2 · Реализация и Демо (3:05 – 5:30)">
+      <svg class="bg-cosmos" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        <g fill="none" stroke="rgba(56,189,248,0.065)" stroke-width="1">
+          <circle cx="640" cy="360" r="480" stroke-dasharray="3 8"/>
+          <line x1="0" y1="360" x2="1280" y2="360" stroke="rgba(56,189,248,0.04)"/>
+        </g>
+        <g fill="#BAE6FD" opacity="0.45">
+          <circle cx="72" cy="88" r="1.4"/><circle cx="1185" cy="96" r="1.5"/><circle cx="1230" cy="650" r="1.3"/>
+        </g>
+      </svg>
+
+      <div class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-spark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#22D3EE"/>
+            </svg>
+          </div>
+          <span class="brand-name">Созвездия</span>
+          <span class="brand-coord">РАБОЧИЙ ПРОДУКТ · ДЕМО</span>
+        </div>
+        <div class="slide-meta-right">
+          <span class="speaker-chip">Спикер 2 · Демо</span>
+          <span>03 / 06</span>
+        </div>
+      </div>
+
+      <h2 class="grad-heading slide-title-center" style="font-size:34px; margin-bottom:14px;">Что мы реализовали — интерфейс и модули</h2>
+
+      <div class="s3-wrap">
+        <!-- 3 Live Screenshots Strip -->
+        <div class="s3-gallery">
+          <div class="browser-frame" style="border-color:rgba(34,211,238,0.40);">
+            <div class="browser-chrome">
+              <div class="browser-dots"><i></i><i></i><i></i></div>
+              <span class="browser-url">/map · Canvas 2D</span>
+              <span class="browser-tag">✦ Всё небо</span>
+            </div>
+            <img src="assets/screens/screen_map.jpg" alt="Интерактивная карта неба" class="browser-img">
+          </div>
+
+          <div class="browser-frame">
+            <div class="browser-chrome">
+              <div class="browser-dots"><i></i><i></i><i></i></div>
+              <span class="browser-url">/encyclopedia</span>
+              <span class="browser-tag">Каталог</span>
+            </div>
+            <img src="assets/screens/screen_encyclopedia.jpg" alt="Энциклопедия созвездий" class="browser-img">
+          </div>
+
+          <div class="browser-frame">
+            <div class="browser-chrome">
+              <div class="browser-dots"><i></i><i></i><i></i></div>
+              <span class="browser-url">/quiz · Топ-5</span>
+              <span class="browser-tag">4 этапа</span>
+            </div>
+            <img src="assets/screens/screen_quiz.jpg" alt="Астрономическая викторина" class="browser-img">
+          </div>
+        </div>
+
+        <!-- 6 Compact Numbered Modules -->
+        <div class="s3-modules">
+          <div class="s3-mod hero">
+            <div class="s3-mod-top">
+              <span class="s3-mod-title">Интерактивная карта неба</span>
+              <span class="s3-mod-num">1</span>
+            </div>
+            <p class="s3-mod-desc">Canvas 2D: зум 50–400%, панорамирование, режим «Всё небо», одиночные звёзды ★ и кликабельные карточки.</p>
+          </div>
+
+          <div class="s3-mod">
+            <div class="s3-mod-top">
+              <span class="s3-mod-title">Энциклопедия и дата</span>
+              <span class="s3-mod-num">2</span>
+            </div>
+            <p class="s3-mod-desc">Фильтры по 4 сезонам, живой поиск по русскому и латинскому названию, подбор созвездия по дате рождения.</p>
+          </div>
+
+          <div class="s3-mod">
+            <div class="s3-mod-top">
+              <span class="s3-mod-title">Викторина (4 этапа) + Топ-5</span>
+              <span class="s3-mod-num">3</span>
+            </div>
+            <p class="s3-mod-desc">Этапы I–III + Блиц IV «Правда или миф», 1 попытка в зачёт, тренировочный режим и серверный лидерборд.</p>
+          </div>
+
+          <div class="s3-mod">
+            <div class="s3-mod-top">
+              <span class="s3-mod-title">Личный кабинет и ранги</span>
+              <span class="s3-mod-num">4</span>
+            </div>
+            <p class="s3-mod-desc">Отметка изученного и избранного (autosave 250 мс), 5 рангов до «Магистра звёзд» и дневник наблюдений.</p>
+          </div>
+
+          <div class="s3-mod">
+            <div class="s3-mod-top">
+              <span class="s3-mod-title">SVG-конструктор и CRUD</span>
+              <span class="s3-mod-num">5</span>
+            </div>
+            <p class="s3-mod-desc">Визуальный редактор созвездий: расстановка звёзд, drag-and-drop координат, связи линиями и CRUD вопросов.</p>
+          </div>
+
+          <div class="s3-mod">
+            <div class="s3-mod-top">
+              <span class="s3-mod-title">Телеметрия и «Слежка»</span>
+              <span class="s3-mod-num">6</span>
+            </div>
+            <p class="s3-mod-desc">Фоновый ActivityTracker фиксирует переходы, сессии входа/выхода, статус онлайн и живую ленту событий.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 4: АРХИТЕКТУРА, КОД И LIVE-МОНИТОРИНГ
+         ========================================================= -->
+    <section class="slide" id="slide-4" data-speaker="Спикер 3 · Архитектура и Код (5:00 – 7:30)">
+      <svg class="bg-cosmos" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        <g fill="none" stroke="rgba(56,189,248,0.07)" stroke-width="1">
+          <circle cx="1160" cy="620" r="290"/>
+          <circle cx="1160" cy="620" r="420" stroke-dasharray="4 7"/>
+        </g>
+        <g fill="#BAE6FD" opacity="0.4">
+          <circle cx="90" cy="660" r="1.4"/><circle cx="610" cy="692" r="1.2"/><circle cx="1220" cy="96" r="1.4"/>
+        </g>
+      </svg>
+
+      <div class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-spark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#22D3EE"/>
+            </svg>
+          </div>
+          <span class="brand-name">Созвездия</span>
+          <span class="brand-coord">АРХИТЕКТУРА И КОД</span>
+        </div>
+        <div class="slide-meta-right">
+          <span class="speaker-chip">Спикер 3 · Код</span>
+          <span>04 / 06</span>
+        </div>
+      </div>
+
+      <div class="s4-grid">
+        <div class="s4-left">
+          <div>
+            <h2 class="grad-heading s4-heading">Архитектура и<br>инженерная база</h2>
+
+            <div class="s4-tiers">
+              <div class="s4-tier">
+                <div class="s4-tier-left">
+                  <span class="s4-tier-name">Frontend · Next.js 14 App Router</span>
+                  <span class="s4-tier-desc">13 страниц, 6 общих компонентов, Canvas 2D, SVG-конструктор</span>
+                </div>
+                <span class="s4-tier-chip">React 18 · TS</span>
+              </div>
+              <div class="s4-arrow">▼ REST / JSON · CORS (localhost:3000 ↔ 8000)</div>
+
+              <div class="s4-tier">
+                <div class="s4-tier-left">
+                  <span class="s4-tier-name">Backend · FastAPI v6.3 (main.py)</span>
+                  <span class="s4-tier-desc">810 строк, Pydantic-модели, расчёт уровней, сессий и ролей</span>
+                </div>
+                <span class="s4-tier-chip">25+ API</span>
+              </div>
+              <div class="s4-arrow">▼ Чтение и сохранение структур</div>
+
+              <div class="s4-tier">
+                <div class="s4-tier-left">
+                  <span class="s4-tier-name">Data Layer · data/*.json</span>
+                  <span class="s4-tier-desc">constellations, standalone_stars, quiz, users, notes</span>
+                </div>
+                <span class="s4-tier-chip">5 файлов</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="s4-kpi-block">
+            <div>
+              <div class="grad-heading s4-big-num">54</div>
+              <div class="s4-big-label">коммита в Git<br>от 4 участников</div>
+            </div>
+            <div>
+              <div class="grad-heading s4-big-num">810</div>
+              <div class="s4-big-label">строк бэкенда<br>в backend/main.py</div>
+            </div>
+            <div>
+              <div class="s4-big-num" style="color:var(--amber);">13</div>
+              <div class="s4-big-label">экранов UI<br>на Next.js + Tailwind</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="s4-right">
+          <div class="s4-screen-box">
+            <div class="browser-frame" style="border-color:rgba(34,211,238,0.36);">
+              <div class="browser-chrome">
+                <div class="browser-dots"><i></i><i></i><i></i></div>
+                <span class="browser-url">/dashboard/users · Слежка и лента активности</span>
+                <span class="browser-tag">✦ Live</span>
+              </div>
+              <img src="assets/screens/screen_surveillance.jpg" alt="Админ-панель слежки и активности" class="browser-img">
+            </div>
+          </div>
+
+          <div class="s4-pills">
+            <div class="s4-pill">
+              <div class="s4-pill-ico">✦</div>
+              <div>
+                <div class="s4-pill-title">Свой движок Canvas 2D и SVG без WebGL</div>
+                <div class="s4-pill-sub">Точный hit-test по радиусу (22 / scale), плавный зум и визуальный редактор схем</div>
+              </div>
+            </div>
+
+            <div class="s4-pill">
+              <div class="s4-pill-ico">⚡</div>
+              <div>
+                <div class="s4-pill-title">Debounced-автосохранение без гонок (reqSeqRef)</div>
+                <div class="s4-pill-sub">Синхронизация прогресса за 250 мс с отбрасыванием устаревших HTTP-ответов</div>
+              </div>
+            </div>
+
+            <div class="s4-pill">
+              <div class="s4-pill-ico">✓</div>
+              <div>
+                <div class="s4-pill-title">normalize_user() + сквозной ActivityTracker</div>
+                <div class="s4-pill-sub">Автопересчёт 5 рангов, сессий входа/выхода и телеметрия /api/telemetry/ping</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 5: ЧТО МЫ НЕ УСПЕЛИ СДЕЛАТЬ (Честный аудит)
+         ========================================================= -->
+    <section class="slide" id="slide-5" data-speaker="Спикер 4 · Ограничения и техдолг (7:30 – 8:35)">
+      <svg class="bg-cosmos" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        <g fill="none" stroke="rgba(56,189,248,0.07)" stroke-width="1">
+          <circle cx="210" cy="380" r="240"/>
+          <circle cx="210" cy="380" r="360" stroke-dasharray="3 7"/>
+          <path d="M520,90 L1280,90" stroke="rgba(56,189,248,0.05)"/>
+        </g>
+        <g fill="#BAE6FD" opacity="0.45">
+          <circle cx="110" cy="112" r="1.4"/><circle cx="1180" cy="108" r="1.5"/><circle cx="1220" cy="642" r="1.3"/>
+        </g>
+        <circle cx="1125" cy="96" r="2.2" fill="#FBBF24" opacity="0.6"/>
+      </svg>
+
+      <div class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-spark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#22D3EE"/>
+            </svg>
+          </div>
+          <span class="brand-name">Созвездия</span>
+          <span class="brand-coord">АУДИТ MVP VS ТЗ</span>
+        </div>
+        <div class="slide-meta-right">
+          <span class="speaker-chip">Спикер 4</span>
+          <span>05 / 06</span>
+        </div>
+      </div>
+
+      <h2 class="grad-heading slide-title-center">Что мы не успели сделать в текущей версии</h2>
+
+      <div class="s5-grid">
+        <div class="s5-audit">
+          <div>
+            <span class="kicker-pill"><span class="kicker-dot"></span><span>Честный аудит кода</span></span>
+            <div class="s5-pct">~75%</div>
+            <p style="font-size:15px; font-weight:700; color:#F8FAFC; line-height:1.34;">
+              базового функционала ТЗ реализовано и работает в демо
+            </p>
+            <div class="s5-bar-track">
+              <div class="s5-bar-fill"></div>
+            </div>
+            <p style="font-size:13px; color:var(--ink-muted); line-height:1.48;">
+              Мы осознанно сделали ставку на сквозной пользовательский путь, 4-этапный квиз и
+              админ-конструктор, отложив часть инфраструктурных и контентных задач на v2.0.
+            </p>
+          </div>
+
+          <div class="s5-note-box">
+            Все 4 зоны роста выявлены по ревизии репозитория и напрямую перенесены в дорожную карту развития.
+          </div>
+        </div>
+
+        <div class="s5-gaps">
+          <div class="card">
+            <div class="card-badge">1</div>
+            <div>
+              <h3 class="card-title">БД PostgreSQL и миграции</h3>
+              <p class="card-body" style="margin-top:9px;">
+                По плану требовались PostgreSQL + SQLAlchemy + Alembic, но сейчас данные хранятся
+                в 5 JSON-файлах — нет транзакций и защиты от конкурентной записи.
+              </p>
+            </div>
+            <span class="status-pill">Сейчас: JSON MVP</span>
+          </div>
+
+          <div class="card">
+            <div class="card-badge">2</div>
+            <div>
+              <h3 class="card-title">Боевая защита и JWT</h3>
+              <p class="card-body" style="margin-top:9px;">
+                Пароли в users.json не хешируются (bcrypt), отсутствуют подписанные JWT-токены;
+                права админа проверяются заголовком X-User-Role и localStorage.
+              </p>
+            </div>
+            <span class="status-pill warn">Приоритет безопасности</span>
+          </div>
+
+          <div class="card">
+            <div class="card-badge">3</div>
+            <div>
+              <h3 class="card-title">Полный каталог 88 созвездий</h3>
+              <p class="card-body" style="margin-top:9px;">
+                В базе пока 11 записей (включая тестовые после проверки CRUD) вместо 88 созвездий МАС;
+                координаты на карте 2D-условные, без экваториальных RA/Dec и GPS.
+              </p>
+            </div>
+            <span class="status-pill">Каталог: 11 / 88</span>
+          </div>
+
+          <div class="card">
+            <div class="card-badge">4</div>
+            <div>
+              <h3 class="card-title">Часть UI-фич и техдолг</h3>
+              <p class="card-body" style="margin-top:9px;">
+                Викторина пока текстовая — без угадывания по силуэту созвездия; нет авто-смены
+                созвездий на главной, отдельных URL /encyclopedia/[id], pytest и Docker.
+              </p>
+            </div>
+            <span class="status-pill">В бэклоге v2.0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 6: ЧТО БУДЕМ ДОРАБАТЫВАТЬ В БУДУЩЕМ (Roadmap)
+         ========================================================= -->
+    <section class="slide" id="slide-6" data-speaker="Спикер 4 · Roadmap и итог (8:35 – 9:45)">
+      <svg class="bg-cosmos" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        <g fill="none" stroke="rgba(56,189,248,0.07)" stroke-width="1">
+          <circle cx="640" cy="790" r="460"/>
+          <circle cx="640" cy="790" r="590" stroke-dasharray="4 8"/>
+        </g>
+        <!-- Subtle Ursa Major wireframe top-right -->
+        <g stroke="rgba(125,211,252,0.16)" stroke-width="1" fill="none">
+          <polyline points="960,86 1012,82 1054,96 1098,110 1152,102 1146,138 1096,136 1098,110"/>
+        </g>
+        <g fill="#BAE6FD" opacity="0.55">
+          <circle cx="960" cy="86" r="2"/><circle cx="1012" cy="82" r="2.2"/><circle cx="1054" cy="96" r="2"/>
+          <circle cx="1098" cy="110" r="2"/><circle cx="1152" cy="102" r="2.4"/><circle cx="1146" cy="138" r="2.1"/>
+          <circle cx="1096" cy="136" r="1.9"/>
+        </g>
+        <circle cx="118" cy="106" r="2" fill="#FBBF24" opacity="0.6"/>
+      </svg>
+
+      <div class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-spark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#22D3EE"/>
+            </svg>
+          </div>
+          <span class="brand-name">Созвездия</span>
+          <span class="brand-coord">ROADMAP V2.0</span>
+        </div>
+        <div class="slide-meta-right">
+          <span class="speaker-chip">Спикер 4 · Финал</span>
+          <span>06 / 06</span>
+        </div>
+      </div>
+
+      <h2 class="grad-heading slide-title-center">Что будем дорабатывать в будущем</h2>
+
+      <div class="s6-rail">
+        <div class="s6-step-pill first"><span class="s6-step-num">1</span>Приоритет 1</div>
+        <div class="s6-step-pill"><span class="s6-step-num">2</span>Этап 2</div>
+        <div class="s6-step-pill"><span class="s6-step-num">3</span>Этап 3</div>
+        <div class="s6-step-pill"><span class="s6-step-num">4</span>Этап 4</div>
+      </div>
+
+      <div class="s6-grid">
+        <div class="card hero">
+          <div>
+            <h3 class="card-title" style="padding-right:0">Надёжный бэкенд и безопасность</h3>
+            <ul class="s6-list">
+              <li><span class="s6-bullet"></span><span>Миграция JSON → PostgreSQL + SQLAlchemy + Alembic</span></li>
+              <li><span class="s6-bullet"></span><span>JWT-токены, хеширование bcrypt и серверный RBAC</span></li>
+              <li><span class="s6-bullet"></span><span>Очистка черновых роутеров, pytest и Docker Compose</span></li>
+            </ul>
+          </div>
+          <div class="s6-eta">✦ Фокус: Production-ядро</div>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3 class="card-title" style="padding-right:0">Полный каталог 88 созвездий</h3>
+            <ul class="s6-list">
+              <li><span class="s6-bullet"></span><span>Все 88 созвездий МАС и каталог ярких звёзд (RA/Dec)</span></li>
+              <li><span class="s6-bullet"></span><span>Очистка тестовых записей и отдельные URL /encyclopedia/[id]</span></li>
+              <li><span class="s6-bullet"></span><span>Живой поиск с автоподсказками по объектам</span></li>
+            </ul>
+          </div>
+          <div class="s6-eta">Фокус: Точность и контент</div>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3 class="card-title" style="padding-right:0">Живое небо и UX наблюдений</h3>
+            <ul class="s6-list">
+              <li><span class="s6-bullet"></span><span>Проекция реального неба по GPS и времени пользователя</span></li>
+              <li><span class="s6-bullet"></span><span>Анимированная смена созвездий на главной странице</span></li>
+              <li><span class="s6-bullet"></span><span>«Красный» ночной режим для полевых наблюдений</span></li>
+            </ul>
+          </div>
+          <div class="s6-eta">Фокус: Интерактивность</div>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3 class="card-title" style="padding-right:0">Геймификация и масштаб</h3>
+            <ul class="s6-list">
+              <li><span class="s6-bullet"></span><span>Графический режим викторины «Угадай по силуэту»</span></li>
+              <li><span class="s6-bullet"></span><span>Сезонный лидерборд, бейджи и экспорт дневника</span></li>
+              <li><span class="s6-bullet"></span><span>Мультиязычность интерфейса: RU&nbsp;·&nbsp;KZ&nbsp;·&nbsp;EN</span></li>
+            </ul>
+          </div>
+          <div class="s6-eta">Фокус: Рост аудитории</div>
+        </div>
+      </div>
+
+      <div class="s6-closing">
+        <span class="s6-closing-main">
+          STARS «Созвездия» — рабочая fullstack-база, готовая к развитию в полноценную учебную платформу.
+        </span>
+        <span class="s6-closing-cta">Спасибо за внимание · Вопросы?</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Viewer Bottom Control Bar -->
+<div class="viewer-bar">
+  <div class="viewer-left">
+    <span style="color:var(--cyan); letter-spacing:0.05em;">✦ STARS ATLAS</span>
+    <span id="speakerBanner" style="color:rgba(203,213,225,0.82); font-weight:600; font-size:12.5px;"></span>
+  </div>
+  <div class="viewer-dots" id="dots"></div>
+  <div class="viewer-btns">
+    <span id="counter" style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#94A3B8; margin-right:4px;">1 / 7</span>
+    <button class="v-btn" id="btnPrev">← Назад</button>
+    <button class="v-btn accent" id="btnNext">Далее →</button>
+    <button class="v-btn" id="btnNotes">Сценарий (S)</button>
+    <button class="v-btn" id="btnFs">Экран (F)</button>
+  </div>
+</div>
+
+<!-- Toggleable Speaker Notes Drawer -->
+<div class="notes-drawer" id="notesDrawer">
+  <div class="notes-speaker-tag" id="notesTag"></div>
+  <div id="notesBody"></div>
+</div>
+
+<script>
+  const SPEAKER_NOTES = [
+    {
+      tag: "СПИКЕР 1 · ТИТУЛЬНЫЙ СЛАЙД (0:00 – 0:40)",
+      text: "Добрый день! Мы представляем fullstack веб-проект «Созвездия» (STARS Atlas) — интерактивную платформу для изучения звёздного неба. Наша команда объединила фронтенд на Next.js 14 с собственной графикой на Canvas 2D и SVG и бэкенд на FastAPI: 13 интерактивных разделов, более 25 REST API эндпоинтов и три роли пользователей — гость, исследователь и администратор. Сегодня покажем проблему, аналоги, проведём живую демонстрацию сайта и разбор кода, а затем честно разберём, что не успели и как будем развивать проект дальше."
+    },
+    {
+      tag: "СПИКЕР 1 · СЛАЙД 1: ПРОБЛЕМА (0:40 – 1:55)",
+      text: "С какой проблемой сталкивается человек, который хочет изучить звёздное небо? Рынок разорван на две крайности: профессиональные планетарии перегружены координатными сетками и терминами для владельцев телескопов, а учебники и статьи полностью статичны. Преподавателям также не хватает простого веб-конструктора для создания схем созвездий и тестов. Поэтому мы создали STARS — единую браузерную платформу, где, как видно на скриншотах справа, вход интуитивно понятен с первого экрана, а созвездие можно мгновенно подобрать даже по дате рождения."
+    },
+    {
+      tag: "СПИКЕР 1 · СЛАЙД 2: АНАЛОГИ (1:55 – 3:05)",
+      text: "Мы сравнили STARS с тремя группами аналогов. Stellarium — научный эталон, но он сложен для новичка и не имеет викторин, рангов и учебной CMS. Star Walk 2 и SkyView дают эффектный мобильный AR, но закрыты платной подпиской и не имеют открытого веб-редактора. Википедия бесплатна, но статична. Наше преимущество — бесплатный веб-формат без установки, полный цикл обучения «карта → энциклопедия → викторина → прогресс» и встроенный SVG-конструктор. Передаю слово второму спикеру для обзора реализации и живой демонстрации."
+    },
+    {
+      tag: "СПИКЕР 2 · СЛАЙД 3: РЕАЛИЗАЦИЯ + ЖИВОЕ ДЕМО (2:25 – 5:00)",
+      text: "Спасибо! На слайде показаны живые экраны нашего сайта и шесть реализованных модулей: (1) интерактивная 2D-карта неба на Canvas с режимом «Всё небо», зумом 50–400% и золотыми одиночными звёздами; (2) энциклопедия с фильтрами по 4 сезонам и поиск по дате; (3) викторина на 4 этапа включая «Блиц IV: Правда или миф», тренировочный режим и Топ-5 игроков; (4) личный кабинет с автосохранением за 250 мс, 5 рангами и дневником; (5) SVG-конструктор созвездий; (6) фоновая телеметрия и «Слежка». [ПЕРЕКЛЮЧИТЬСЯ НА БРАУЗЕР И ПОКАЗАТЬ ДЕМО ~110 СЕК, ЗАТЕМ ПЕРЕДАТЬ СЛОВО СПИКЕРУ 3]"
+    },
+    {
+      tag: "СПИКЕР 3 · СЛАЙД 4: АРХИТЕКТУРА И РАЗБОР КОДА (5:00 – 7:30)",
+      text: "Спасибо! Теперь посмотрим, как приложение устроено внутри. Фронтенд на Next.js 14 (13 страниц, TypeScript) общается по REST с бэкендом FastAPI v6.3 (main.py — 810 строк, 25+ эндпоинтов), который хранит данные в 5 JSON-файлах. Справа показан живой экран вкладки «Слежка» с рангами, онлайн-статусом и лентой событий в реальном времени. В IDE покажу: normalize_user() и /api/constellations/by-date в backend/main.py, 2D Canvas hit-test (22 / scale) в map/page.tsx, debounced-автосохранение с reqSeqRef в progress/page.tsx и SVG-конструктор в admin/stars/page.tsx. Передаю слово четвёртому спикеру."
+    },
+    {
+      tag: "СПИКЕР 4 · СЛАЙД 5: ЧТО НЕ УСПЕЛИ СДЕЛАТЬ (7:30 – 8:35)",
+      text: "Спасибо! Мы провели честную ревизию кода относительно ТЗ: готово около 75% функциональности, и мы чётко видим четыре зоны, которые не успели довести до продакшена. Первое — миграция с 5 JSON-файлов на PostgreSQL + SQLAlchemy + Alembic. Второе — боевая безопасность: хеширование паролей bcrypt, JWT-токены и серверный RBAC вместо заголовка X-User-Role. Третье — расширение каталога с 11 записей (включая тестовые после проверки CRUD) до всех 88 созвездий МАС с реальными координатами RA/Dec и GPS. Четвёртое — графический квиз по силуэту созвездия, авто-смена созвездий на главной, отдельные страницы /encyclopedia/[id], тесты pytest и Docker."
+    },
+    {
+      tag: "СПИКЕР 4 · СЛАЙД 6: ROADMAP И ИТОГ (8:35 – 9:45)",
+      text: "Все четыре зоны перенесены в дорожную карту развития. Приоритет 1 — PostgreSQL + Alembic, JWT + bcrypt, очистка черновых роутеров, pytest и Docker Compose. Этап 2 — полный каталог 88 созвездий МАС с RA/Dec, чистка тестовых записей, отдельные URL /encyclopedia/[id] и автоподсказки поиска. Этап 3 — живое небо по GPS и времени, анимация созвездий на главной и красный ночной режим. Этап 4 — графический квиз «Угадай по силуэту», сезонный рейтинг, экспорт дневника и мультиязычность RU · KZ · EN. Спасибо за внимание — наша команда готова ответить на вопросы!"
+    }
+  ];
+
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const params = new URLSearchParams(window.location.search);
+  const renderParam = params.get('render');
+
+  let current = 0;
+
+  function showSlide(idx) {
+    current = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    const counter = document.getElementById('counter');
+    if (counter) counter.textContent = `${current + 1} / ${slides.length}`;
+    const banner = document.getElementById('speakerBanner');
+    if (banner) banner.textContent = slides[current].dataset.speaker || '';
+    document.querySelectorAll('.viewer-dot').forEach((d, i) => d.classList.toggle('active', i === current));
+    const note = SPEAKER_NOTES[current];
+    if (note) {
+      document.getElementById('notesTag').textContent = note.tag;
+      document.getElementById('notesBody').textContent = note.text;
+    }
+  }
+
+  function fitStage() {
+    if (document.body.classList.contains('render-mode')) return;
+    const wrap = document.querySelector('.stage-wrap');
+    const scaler = document.getElementById('scaler');
+    const padX = 48, padY = 32;
+    const availW = Math.max(320, wrap.clientWidth - padX);
+    const availH = Math.max(180, wrap.clientHeight - padY);
+    const scale = Math.min(availW / 1280, availH / 720, 1.35);
+    scaler.style.transform = `scale(${scale})`;
+  }
+
+  if (renderParam !== null) {
+    document.body.classList.remove('viewer-mode');
+    document.body.classList.add('render-mode');
+    const idx = parseInt(renderParam, 10) || 0;
+    showSlide(idx);
+  } else {
+    const dotsWrap = document.getElementById('dots');
+    slides.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'viewer-dot';
+      dot.title = `Слайд ${i === 0 ? 'Титул' : i}`;
+      dot.onclick = () => showSlide(i);
+      dotsWrap.appendChild(dot);
+    });
+
+    document.getElementById('btnPrev').onclick = () => showSlide(current - 1);
+    document.getElementById('btnNext').onclick = () => showSlide(current + 1);
+    document.getElementById('btnNotes').onclick = () => {
+      document.getElementById('notesDrawer').classList.toggle('open');
+      setTimeout(fitStage, 30);
+    };
+    document.getElementById('btnFs').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); showSlide(current + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); showSlide(current - 1); }
+      if (e.key.toLowerCase() === 's') { document.getElementById('notesDrawer').classList.toggle('open'); setTimeout(fitStage, 30); }
+      if (e.key.toLowerCase() === 'f') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    window.addEventListener('resize', fitStage);
+    showSlide(0);
+    fitStage();
+  }
+</script>
+</body>
+</html>
