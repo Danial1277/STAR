@@ -27,12 +27,120 @@
       1
     ],
     "is_online": false,
-    "login_count": 14,
-    "logout_count": 12,
-    "last_seen": "2026-12-03T19:27:54.080632+00:00",
-    "current_page": "/dashboard",
+    "login_count": 23,
+    "logout_count": 21,
+    "last_seen": "2026-12-10T19:38:24.061030+00:00",
+    "current_page": "/map",
     "last_action": "Выход из системы",
     "activity_log": [
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/map",
+        "at": "2026-12-10T19:38:24.061030+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T19:38:12.291172+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/map",
+        "at": "2026-12-10T19:33:17.248100+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T19:32:58.289423+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/map",
+        "at": "2026-12-10T19:05:59.407246+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T19:03:02.860843+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/encyclopedia",
+        "at": "2026-12-10T18:42:33.486944+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T18:41:57.055964+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/notes",
+        "at": "2026-12-10T18:32:20.569918+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T18:32:15.505175+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/progress",
+        "at": "2026-12-10T18:31:21.905006+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T18:31:12.356607+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/notes",
+        "at": "2026-12-10T18:27:13.676591+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T18:26:37.292745+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/notes",
+        "at": "2026-12-10T13:00:59.606054+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T13:00:23.198122+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard",
+        "at": "2026-12-10T12:23:06.099829+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T09:38:57.877828+00:00"
+      },
       {
         "action": "logout",
         "detail": "Выход из системы",
@@ -284,30 +392,219 @@
         "detail": "Вход в систему",
         "page": "/auth/login",
         "at": "2026-12-03T06:35:39.584596+00:00"
-      },
-      {
-        "action": "logout",
-        "detail": "Выход из системы",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:23:13.084908+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 5, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:23:06.817407+00:00"
-      },
-      {
-        "action": "progress",
-        "detail": "Изучено: 4, избранное: 5",
-        "page": "/dashboard/progress",
-        "at": "2026-12-02T17:23:04.136776+00:00"
       }
     ],
     "level": 11,
     "rank": "Магистр звёзд",
     "stage": "Этап 4: Практика и викторины",
     "sessions": [
+      {
+        "id": "sess-11-1796931492",
+        "started_at": "2026-12-10T19:38:12.291172+00:00",
+        "ended_at": "2026-12-10T19:38:24.061030+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/map",
+        "last_activity": "2026-12-10T19:38:24.061030+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/map",
+            "at": "2026-12-10T19:38:24.061030+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T19:38:12.291172+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-10-1796931178",
+        "started_at": "2026-12-10T19:32:58.289423+00:00",
+        "ended_at": "2026-12-10T19:33:17.248100+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/map",
+        "last_activity": "2026-12-10T19:33:17.248100+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/map",
+            "at": "2026-12-10T19:33:17.248100+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T19:32:58.289423+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-9-1796929382",
+        "started_at": "2026-12-10T19:03:02.860843+00:00",
+        "ended_at": "2026-12-10T19:05:59.407246+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/map",
+        "last_activity": "2026-12-10T19:05:59.407246+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/map",
+            "at": "2026-12-10T19:05:59.407246+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T19:03:02.860843+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-8-1796928117",
+        "started_at": "2026-12-10T18:41:57.055964+00:00",
+        "ended_at": "2026-12-10T18:42:33.486944+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/encyclopedia",
+        "last_activity": "2026-12-10T18:42:33.486944+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/encyclopedia",
+            "at": "2026-12-10T18:42:33.486944+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T18:41:57.055964+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-7-1796927535",
+        "started_at": "2026-12-10T18:32:15.505175+00:00",
+        "ended_at": "2026-12-10T18:32:20.569918+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard/notes",
+        "last_activity": "2026-12-10T18:32:20.569918+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard/notes",
+            "at": "2026-12-10T18:32:20.569918+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T18:32:15.505175+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-6-1796927472",
+        "started_at": "2026-12-10T18:31:12.356607+00:00",
+        "ended_at": "2026-12-10T18:31:21.905006+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard/progress",
+        "last_activity": "2026-12-10T18:31:21.905006+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard/progress",
+            "at": "2026-12-10T18:31:21.905006+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T18:31:12.356607+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-5-1796927197",
+        "started_at": "2026-12-10T18:26:37.292745+00:00",
+        "ended_at": "2026-12-10T18:27:13.676591+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard/notes",
+        "last_activity": "2026-12-10T18:27:13.676591+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard/notes",
+            "at": "2026-12-10T18:27:13.676591+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T18:26:37.292745+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-4-1796907623",
+        "started_at": "2026-12-10T13:00:23.198122+00:00",
+        "ended_at": "2026-12-10T13:00:59.606054+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard/notes",
+        "last_activity": "2026-12-10T13:00:59.606054+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard/notes",
+            "at": "2026-12-10T13:00:59.606054+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T13:00:23.198122+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-3-1796895537",
+        "started_at": "2026-12-10T09:38:57.877828+00:00",
+        "ended_at": "2026-12-10T12:23:06.099829+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard",
+        "last_activity": "2026-12-10T12:23:06.099829+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard",
+            "at": "2026-12-10T12:23:06.099829+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T09:38:57.877828+00:00"
+          }
+        ]
+      },
       {
         "id": "sess-2-1796326054",
         "started_at": "2026-12-03T19:27:34.039721+00:00",
@@ -774,13 +1071,127 @@
     "score": 50,
     "favorites": [],
     "studied": [],
-    "is_online": false,
-    "login_count": 21,
-    "logout_count": 21,
-    "last_seen": "2026-12-03T19:51:54.855687+00:00",
-    "current_page": "/quiz",
-    "last_action": "Выход из системы",
+    "is_online": true,
+    "login_count": 31,
+    "logout_count": 30,
+    "last_seen": "2026-12-10T19:40:14.168358+00:00",
+    "current_page": "/auth/login",
+    "last_action": "Вход в систему",
     "activity_log": [
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T19:40:14.168358+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/map",
+        "at": "2026-12-10T19:39:34.231040+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T19:38:31.834265+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/encyclopedia",
+        "at": "2026-12-10T19:36:36.002098+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T19:33:25.725788+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/map",
+        "at": "2026-12-10T19:32:54.271946+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T19:06:07.155118+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/map",
+        "at": "2026-12-10T19:02:56.132816+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T18:42:41.635659+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/admin/stars",
+        "at": "2026-12-10T18:41:49.981614+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T18:32:29.035357+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard",
+        "at": "2026-12-10T18:32:08.816519+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T18:31:32.690765+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard",
+        "at": "2026-12-10T18:30:58.819085+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T18:27:25.266256+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard/users",
+        "at": "2026-12-10T18:26:28.354369+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T13:01:23.403514+00:00"
+      },
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/dashboard",
+        "at": "2026-12-10T13:00:10.433229+00:00"
+      },
+      {
+        "action": "login",
+        "detail": "Вход в систему",
+        "page": "/auth/login",
+        "at": "2026-12-10T12:23:22.628126+00:00"
+      },
       {
         "action": "logout",
         "detail": "Выход из системы",
@@ -1026,42 +1437,236 @@
         "detail": "Выход из системы",
         "page": "/dashboard/users",
         "at": "2026-12-02T16:19:30.536713+00:00"
-      },
-      {
-        "action": "login",
-        "detail": "Вход в систему",
-        "page": "/auth/login",
-        "at": "2026-12-02T16:17:53.583393+00:00"
-      },
-      {
-        "action": "logout",
-        "detail": "Выход из системы",
-        "page": "/dashboard/users",
-        "at": "2026-12-02T16:17:26.273391+00:00"
-      },
-      {
-        "action": "login",
-        "detail": "Вход в систему",
-        "page": "/auth/login",
-        "at": "2026-12-02T16:17:17.904397+00:00"
-      },
-      {
-        "action": "logout",
-        "detail": "Выход из системы",
-        "page": "/dashboard/users",
-        "at": "2026-12-02T16:17:03.701183+00:00"
-      },
-      {
-        "action": "login",
-        "detail": "Вход в систему",
-        "page": "/auth/login",
-        "at": "2026-12-02T16:08:36.490227+00:00"
       }
     ],
     "level": 6,
     "rank": "Навигатор",
     "stage": "Этап 4: Практика и викторины",
     "sessions": [
+      {
+        "id": "sess-14-1796931614",
+        "started_at": "2026-12-10T19:40:14.168358+00:00",
+        "ended_at": null,
+        "status": "active",
+        "entry_page": "/auth/login",
+        "last_page": "/auth/login",
+        "last_activity": "2026-12-10T19:40:14.168358+00:00",
+        "events": [
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T19:40:14.168358+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-13-1796931511",
+        "started_at": "2026-12-10T19:38:31.834265+00:00",
+        "ended_at": "2026-12-10T19:39:34.231040+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/map",
+        "last_activity": "2026-12-10T19:39:34.231040+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/map",
+            "at": "2026-12-10T19:39:34.231040+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T19:38:31.834265+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-12-1796931205",
+        "started_at": "2026-12-10T19:33:25.725788+00:00",
+        "ended_at": "2026-12-10T19:36:36.002098+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/encyclopedia",
+        "last_activity": "2026-12-10T19:36:36.002098+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/encyclopedia",
+            "at": "2026-12-10T19:36:36.002098+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T19:33:25.725788+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-11-1796929567",
+        "started_at": "2026-12-10T19:06:07.155118+00:00",
+        "ended_at": "2026-12-10T19:32:54.271946+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/map",
+        "last_activity": "2026-12-10T19:32:54.271946+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/map",
+            "at": "2026-12-10T19:32:54.271946+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T19:06:07.155118+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-10-1796928161",
+        "started_at": "2026-12-10T18:42:41.635659+00:00",
+        "ended_at": "2026-12-10T19:02:56.132816+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/map",
+        "last_activity": "2026-12-10T19:02:56.132816+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/map",
+            "at": "2026-12-10T19:02:56.132816+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T18:42:41.635659+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-9-1796927549",
+        "started_at": "2026-12-10T18:32:29.035357+00:00",
+        "ended_at": "2026-12-10T18:41:49.981614+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/admin/stars",
+        "last_activity": "2026-12-10T18:41:49.981614+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/admin/stars",
+            "at": "2026-12-10T18:41:49.981614+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T18:32:29.035357+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-8-1796927492",
+        "started_at": "2026-12-10T18:31:32.690765+00:00",
+        "ended_at": "2026-12-10T18:32:08.816519+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard",
+        "last_activity": "2026-12-10T18:32:08.816519+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard",
+            "at": "2026-12-10T18:32:08.816519+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T18:31:32.690765+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-7-1796927245",
+        "started_at": "2026-12-10T18:27:25.266256+00:00",
+        "ended_at": "2026-12-10T18:30:58.819085+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard",
+        "last_activity": "2026-12-10T18:30:58.819085+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard",
+            "at": "2026-12-10T18:30:58.819085+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T18:27:25.266256+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-6-1796907683",
+        "started_at": "2026-12-10T13:01:23.403514+00:00",
+        "ended_at": "2026-12-10T18:26:28.354369+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard/users",
+        "last_activity": "2026-12-10T18:26:28.354369+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard/users",
+            "at": "2026-12-10T18:26:28.354369+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T13:01:23.403514+00:00"
+          }
+        ]
+      },
+      {
+        "id": "sess-5-1796905402",
+        "started_at": "2026-12-10T12:23:22.628126+00:00",
+        "ended_at": "2026-12-10T13:00:10.433229+00:00",
+        "status": "closed",
+        "entry_page": "/auth/login",
+        "last_page": "/dashboard",
+        "last_activity": "2026-12-10T13:00:10.433229+00:00",
+        "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/dashboard",
+            "at": "2026-12-10T13:00:10.433229+00:00"
+          },
+          {
+            "action": "login",
+            "detail": "Вход в систему",
+            "page": "/auth/login",
+            "at": "2026-12-10T12:23:22.628126+00:00"
+          }
+        ]
+      },
       {
         "id": "sess-4-1796326080",
         "started_at": "2026-12-03T19:28:00.718681+00:00",
@@ -1254,13 +1859,19 @@
     "completed": [],
     "favorites": [],
     "studied": [],
-    "is_online": true,
+    "is_online": false,
     "login_count": 2,
-    "logout_count": 1,
-    "last_seen": "2026-12-03T20:34:26.955838+00:00",
-    "current_page": "/quiz",
-    "last_action": "Викторина (quiz-4): +20 очков",
+    "logout_count": 2,
+    "last_seen": "2026-12-10T09:38:43.212438+00:00",
+    "current_page": "/admin/stars",
+    "last_action": "Выход из системы",
     "activity_log": [
+      {
+        "action": "logout",
+        "detail": "Выход из системы",
+        "page": "/admin/stars",
+        "at": "2026-12-10T09:38:43.212438+00:00"
+      },
       {
         "action": "progress",
         "detail": "Викторина (quiz-4): +20 очков",
@@ -1311,12 +1922,18 @@
       {
         "id": "sess-1-1796327527",
         "started_at": "2026-12-03T19:52:07.650499+00:00",
-        "ended_at": null,
-        "status": "active",
+        "ended_at": "2026-12-10T09:38:43.212438+00:00",
+        "status": "closed",
         "entry_page": "/auth/login",
-        "last_page": "/quiz",
-        "last_activity": "2026-12-03T20:34:26.955838+00:00",
+        "last_page": "/admin/stars",
+        "last_activity": "2026-12-10T09:38:43.212438+00:00",
         "events": [
+          {
+            "action": "logout",
+            "detail": "Выход из системы",
+            "page": "/admin/stars",
+            "at": "2026-12-10T09:38:43.212438+00:00"
+          },
           {
             "action": "progress",
             "detail": "Викторина (quiz-4): +20 очков",

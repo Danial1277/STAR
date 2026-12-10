@@ -176,8 +176,8 @@
   },
   {
     "id": 6,
-    "name": "астра",
-    "latin": "astra",
+    "name": "Астра",
+    "latin": "Аstra",
     "description": "великая звезда озаряла само величие древнего короля артура",
     "season": "Весна",
     "stars": [
@@ -361,8 +361,8 @@
     "id": 9
   },
   {
-    "name": "дева",
-    "latin": "deva",
+    "name": "Дева",
+    "latin": "Deva",
     "description": "star",
     "season": "Весна",
     "startMonth": 1,
